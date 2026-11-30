@@ -148,6 +148,8 @@ RIMEAPI_TEST_USER_DIR=/tmp/rime ./lua test.lua api_test
 
 如需借助 LLM 生成测试配置，可参考 [`skills/schema-tester/SKILL.md`](skills/schema-tester/SKILL.md)。
 
+如需 AI 自动修改方案并测试确认，可使用 [`rime-schema-edit`](skills/rime-schema-edit/SKILL.md)。发布包会将 `agent-skills/skills/` 中的 Rime 配置 skills 合并到 `skills/` 下，与本项目的 skills 一起提供，包含其 references、assets 和 agent metadata。
+
 ### `rime_deployer.lua` —— 部署用户数据
 
 ```sh

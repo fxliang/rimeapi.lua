@@ -85,6 +85,7 @@ jobs:
           cp ./README.zh-CN.md ./rimeapi.lua-macos-dist/
           cp -r ./docs ./rimeapi.lua-macos-dist/
           cp -r ./skills ./rimeapi.lua-macos-dist/
+          cp -r ./agent-skills/skills/* ./rimeapi.lua-macos-dist/skills/
           cp ./rime_api_console.lua ./rimeapi.lua-macos-dist/
           cp ./rime_deployer.lua ./rimeapi.lua-macos-dist/
           cp ./librime.dylib ./rimeapi.lua-macos-dist/
@@ -208,6 +209,7 @@ jobs:
           cp ./README.zh-CN.md ./rimeapi.lua-ubuntu24.04-dist/
           cp -r ./docs ./rimeapi.lua-ubuntu24.04-dist/
           cp -r ./skills ./rimeapi.lua-ubuntu24.04-dist/
+          cp -r ./agent-skills/skills/* ./rimeapi.lua-ubuntu24.04-dist/skills/
           cp ./rime_api_console.lua ./rimeapi.lua-ubuntu24.04-dist/
           cp ./rime_deployer.lua ./rimeapi.lua-ubuntu24.04-dist/
           cp ./LICENSE ./rimeapi.lua-ubuntu24.04-dist/
@@ -326,6 +328,7 @@ jobs:
           cp ./README.zh-CN.md ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp -r ./docs ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp -r ./skills ./rimeapi.lua-win${{ matrix.arch }}-dist/
+          cp -r ./agent-skills/skills/* ./rimeapi.lua-win${{ matrix.arch }}-dist/skills/
           cp ./rime_api_console.lua ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./rime_deployer.lua ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./rime.dll ./rimeapi.lua-win${{ matrix.arch }}-dist/

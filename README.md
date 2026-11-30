@@ -170,6 +170,10 @@ for the duration of the group. Config values may be strings or functions.
 
 For LLM-assisted authoring, see the skill in
 [`skills/schema-tester/SKILL.md`](skills/schema-tester/SKILL.md).
+For AI-assisted schema changes with test verification, use
+[`rime-schema-edit`](skills/rime-schema-edit/SKILL.md). Release archives merge the
+Rime configuration skills from `agent-skills/skills/` into `skills/`, alongside
+the local skills, including their references, assets, and agent metadata.
 
 ### `rime_deployer.lua` — deploy user data
 

@@ -4,3 +4,6 @@
 [submodule "lua5.4"]
 	path = lua5.4
 	url = https://github.com/lua/lua.git
+[submodule "agent-skills"]
+	path = agent-skills
+	url = https://github.com/fxliang/agent-skills.git

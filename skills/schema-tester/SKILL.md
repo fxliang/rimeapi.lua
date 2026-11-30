@@ -13,6 +13,11 @@ executed with `loadfile`, not `require`.
 
 1. Read the target schema and identify its `schema_id`, key sequence(s) to test,
    and expected candidate/option/property behavior.
+   When changing an existing schema, prefer patches in `<schema_id>.custom.yaml`
+   over editing the original `.schema.yaml`, unless the user explicitly requests
+   a source change or a custom patch cannot express it. Preserve existing custom
+   patches and includes, and test the deployed configuration with those patches
+   applied; isolated test fixtures must include the relevant custom files.
 2. Write or extend the config table (see template below).
 3. Run it and read the result table:
 

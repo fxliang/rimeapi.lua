@@ -1,0 +1,7 @@
+interface:
+  display_name: "Rime Schema Edit"
+  short_description: "Modify Rime schemas and verify changes with tests"
+  default_prompt: "Use $rime-schema-edit to apply the requested Rime schema change through custom patches and verify it with schema_tester.lua."
+
+policy:
+  allow_implicit_invocation: true
