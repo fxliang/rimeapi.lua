@@ -45,7 +45,8 @@ local function check(name, fn)
 end
 local ok, err = pcall(function()
   check('native cwd ignores stale PWD', function()
-    local handle = assert(io.popen('pwd -P'))
+    local probe = package.config:sub(1, 1) == '\\' and 'cd' or 'pwd -P'
+    local handle = assert(io.popen(probe))
     local actual = handle:read('*l')
     handle:close()
     assert(native.current_dir() == actual)
@@ -95,6 +96,10 @@ local ok, err = pcall(function()
     assert(success)
   end)
   check('native interactive dry-run uses local catalog and actual cwd', function()
+    if package.config:sub(1, 1) == '\\' then
+      print('skip - interactive cwd probe requires a POSIX shell')
+      return
+    end
     assert(native.mkdir(cwd .. '/payload'))
     write(cwd .. '/payload/fixture.yaml', 'fixture: true\n')
     write(catalog_path, '[recipes.bridge_fixture]\nname = "Local fixture"\nsource = "./payload"\n')

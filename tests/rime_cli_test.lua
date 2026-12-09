@@ -137,7 +137,7 @@ local ok, failure = pcall(function()
     local command = shell_quote(interpreter) .. ' ' .. shell_quote(cli)
       .. ' --workspace ' .. shell_quote(workspace) .. ' new demo 2>&1'
     local handle = io.popen(sep == '\\'
-      and ('cd "' .. recipe_dir:gsub('/', '\\') .. '" && ' .. command)
+      and ('cd /d "' .. recipe_dir:gsub('/', '\\') .. '" && ' .. command)
       or ('cd ' .. shell_quote(recipe_dir) .. ' && ' .. command))
     local output = handle:read('*a')
     handle:close()
@@ -152,7 +152,7 @@ local ok, failure = pcall(function()
     local command = shell_quote(interpreter) .. ' ' .. shell_quote(cli)
       .. ' --workspace ' .. shell_quote(workspace) .. ' install --dry-run --no-download 2>&1'
     local handle = io.popen(sep == '\\'
-      and ('cd "' .. recipe_dir:gsub('/', '\\') .. '" && ' .. command)
+      and ('cd /d "' .. recipe_dir:gsub('/', '\\') .. '" && ' .. command)
       or ('cd ' .. shell_quote(recipe_dir) .. ' && ' .. command))
     local output = handle:read('*a')
     handle:close()

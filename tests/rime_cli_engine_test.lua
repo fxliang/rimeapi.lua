@@ -1,6 +1,6 @@
 -- Isolated engine regression tests; no native engine or user directory access.
 local file = assert(io.open('rime-cli.lua', 'rb'))
-local source = file:read('*a')
+local source = file:read('*a'):gsub('\r\n', '\n')
 file:close()
 local section = assert(source:match('(local function new_traits.-)\n%-%- %-+\n%-%- '))
 local helpers = assert(source:match('(local function mkdir_p.-)\nlocal function file_exists'))

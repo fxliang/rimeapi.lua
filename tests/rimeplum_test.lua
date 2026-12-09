@@ -18,15 +18,8 @@ local function assert_true(value, label)
   end
 end
 
-local function shell_quote(path)
-  return "'" .. path:gsub("'", "'\\''") .. "'"
-end
-
 local function mkdir_p(path)
-  local ok = os.execute('mkdir -p ' .. shell_quote(path))
-  if ok ~= true and ok ~= 0 then
-    error('mkdir failed: ' .. path)
-  end
+  plum.mkdir(path)
 end
 
 local function write_file(path, content)
@@ -196,5 +189,5 @@ assert_eq(read_file(target .. '/luna.userdb/CURRENT'), 'MINE\n', 'deploy keeps u
 local resolved_target = plum.target({ workspace = ws, target_dir = target })
 assert_eq(resolved_target.path, target, 'target resolution')
 
-os.execute('rm -rf ' .. shell_quote(base))
+plum.remove(base, true)
 print('rimeplum test passed')
