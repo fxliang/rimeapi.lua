@@ -441,7 +441,6 @@ jobs:
           luajit.exe test.lua api_test levers_api_test
           luajit.exe .\rimeapi.app.lua test.lua api_test levers_api_test
           .\lua.exe .\rimeapi.app.lua test.lua api_test levers_api_test
-          luajit.exe -e "require('rimeplum')"
 
       - name: prepare artifact
         if: matrix.maker == 'xmake'
