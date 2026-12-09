@@ -11,10 +11,21 @@ local function script_dir()
   return source:match('^(.*)[/\\][^/\\]*$') or '.'
 end
 
+local function current_dir()
+  local pwd = os.getenv('PWD') or os.getenv('CD')
+  if pwd and pwd ~= '' then return pwd end
+  local handle = io.popen(sep == '\\' and 'cd' or 'pwd -P')
+  if handle then
+    local value = handle:read('*l')
+    handle:close()
+    if value and value ~= '' then return value end
+  end
+  return '.'
+end
+
 local tests_dir = script_dir()
 if tests_dir:sub(1, 1) ~= '/' and not tests_dir:match('^%a:[/\\]') then
-  local pwd = os.getenv('PWD') or os.getenv('CD') or '.'
-  tests_dir = pwd .. sep .. tests_dir
+  tests_dir = current_dir() .. sep .. tests_dir
 end
 local project_dir = tests_dir:match('^(.*)[/\\][^/\\]*$') or '.'
 local cli = project_dir .. sep .. 'rime-cli.lua'
