@@ -1,0 +1,89 @@
+name: rimeplum
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '*'
+    paths:
+      - 'rime-cli.lua'
+      - 'rimeplum.lua'
+      - 'rust/rimeplum/**'
+      - 'scripts/build-rimeplum.sh'
+      - 'tests/rime_cli_*.lua'
+      - 'tests/rimeplum_test.lua'
+      - 'docs/rimeplum.zh-CN.md'
+      - '.github/workflows/rimeplum.yml'
+  pull_request:
+    paths:
+      - 'rime-cli.lua'
+      - 'rimeplum.lua'
+      - 'rust/rimeplum/**'
+      - 'scripts/build-rimeplum.sh'
+      - 'tests/rime_cli_*.lua'
+      - 'tests/rimeplum_test.lua'
+      - 'docs/rimeplum.zh-CN.md'
+      - '.github/workflows/rimeplum.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout rimeapi.lua
+        uses: actions/checkout@v7
+        with:
+          path: rimeapi.lua
+
+      - name: Checkout rime-cli source dependency
+        uses: actions/checkout@v7
+        with:
+          repository: fxliang/rime-cli
+          ref: 4b3f531b8c250798cfa1e32bf82dbb7afd14a601
+          path: rime-cli
+
+      - name: Install Lua runtimes and native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            liblua5.4-dev libluajit-5.1-dev libssl-dev pkg-config \
+            lua5.4 luajit
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Check Rust binding
+        working-directory: rimeapi.lua
+        run: |
+          cargo fmt --manifest-path rust/rimeplum/Cargo.toml -- --check
+          cargo clippy --manifest-path rust/rimeplum/Cargo.toml -- -D warnings
+
+      - name: Build Lua 5.4 and LuaJIT modules
+        working-directory: rimeapi.lua
+        run: sh scripts/build-rimeplum.sh
+
+      - name: Test Lua 5.4
+        working-directory: rimeapi.lua
+        env:
+          RIMECLI_LUA: lua5.4
+        run: |
+          lua5.4 tests/rimeplum_test.lua
+          lua5.4 tests/rime_cli_parser_test.lua
+          lua5.4 tests/rime_cli_engine_test.lua
+          lua5.4 tests/rime_cli_bridge_test.lua
+          lua5.4 tests/rime_cli_test.lua
+
+      - name: Test LuaJIT
+        working-directory: rimeapi.lua
+        env:
+          RIMECLI_LUA: luajit
+        run: |
+          luajit tests/rimeplum_test.lua
+          luajit tests/rime_cli_parser_test.lua
+          luajit tests/rime_cli_engine_test.lua
+          luajit tests/rime_cli_bridge_test.lua
+          luajit tests/rime_cli_test.lua

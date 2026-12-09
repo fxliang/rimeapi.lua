@@ -102,6 +102,11 @@ if (NOT WIN32)
   target_compile_definitions(lua PRIVATE LUA_USE_LINUX)
   target_compile_options(lua PRIVATE -fPIC)
   target_link_libraries(lua PRIVATE m)
+  if(APPLE)
+    target_link_options(lua PRIVATE "-Wl,-export_dynamic")
+  else()
+    target_link_options(lua PRIVATE "-Wl,--export-dynamic")
+  endif()
 endif()
 
 add_library(lua5.4 STATIC lua5.4/onelua.c)
@@ -172,6 +177,17 @@ endif()
 
 install(TARGETS lua
   RUNTIME DESTINATION .)
+
+option(RIMEAPI_BUILD_RIMEPLUM "Build rimeplum Lua bindings with Cargo (requires a sibling rime-cli checkout)" OFF)
+if(RIMEAPI_BUILD_RIMEPLUM)
+  if(WIN32)
+    message(FATAL_ERROR "Build rimeplum on Windows with scripts/build-rimeplum.ps1 after building the Lua runtimes")
+  endif()
+  add_custom_target(rimeplum ALL
+    COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/build-rimeplum.sh"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    COMMENT "Building rimeplum Lua modules")
+endif()
 
 if(RIMEAPI_BUILD_BINDINGS)
 install(TARGETS rimeapi_lua noti_bridge

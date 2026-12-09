@@ -1,0 +1,36 @@
+[package]
+name = "rimeplum-lua"
+description = "Lua binding for the rime-plum recipe manager"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+name = "rimeplum"
+crate-type = ["cdylib"]
+
+[features]
+default = ["lua54"]
+lua54 = ["mlua/lua54"]
+luajit = ["mlua/luajit"]
+
+[dependencies]
+anyhow = "1"
+console = "0.15"
+env_logger = "0.11"
+indicatif = "0.17.11"
+mlua = { version = "0.11", features = ["module", "serialize"] }
+regex = "1"
+reqwest = { version = "0.11", features = ["json", "blocking"] }
+rime-plum = { path = "../../../rime-cli/crates/rime-plum", default-features = false }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time"] }
+
+[target."cfg(windows)".dependencies]
+sevenz-rust2 = "0.12.1"
+windows = { version = "0.60.0", features = ["Win32_System", "Win32", "Win32_System_SystemInformation"] }
+windows-version = "0.1.3"
+winreg = "0.55.0"

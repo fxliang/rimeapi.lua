@@ -11,6 +11,31 @@
 初始化、生命周期、资源管理和 API 行为约定见 [Lua API 使用指南](docs/api.zh-CN.md)；
 完整签名见 [`rimeapi.annotation.lua`](rimeapi.annotation.lua)。
 
+## 配方管理（rimeplum）
+
+`rimeplum` 通过 Rust 绑定复用 [`rime-plum`](https://github.com/lotem/rime-cli) 的配方解析、依赖展开、仓库同步、文件安装与部署能力，供 Lua 5.4 与 LuaJIT 调用。它不初始化 librime；计划中的 `add` / `patch` / `select` 会作为待处理动作返回，由 `rimeapi` 执行。
+
+构建需要 Cargo 以及同级 `rime-cli` 检出，然后运行 `sh scripts/build-rimeplum.sh`。接口、构建细节与示例见 [rimeplum 文档](docs/rimeplum.zh-CN.md)。
+
+Windows 发行包分别包含 Lua 5.4（`lua.exe` + `rimeplum_lua.dll`）与 LuaJIT（`luajit.exe` + `rimeplum_luajit.dll`）。直接通过对应解释器运行 CLI，例如 `lua.exe rime-cli.lua --help` 或 `luajit.exe rime-cli.lua --help`；模块要求宿主 Lua 版本和 ABI 匹配。
+
+`rime-cli.lua` 基于 `rimeplum` 与 `rimeapi` 实现了 Rust `rime-cli` 的主要命令：
+
+```sh
+./lua rime-cli.lua --help
+./lua rime-cli.lua list -l
+./lua rime-cli.lua install --dry-run :octagram schema=luna_pinyin
+./lua rime-cli.lua install --deploy :preset
+```
+
+`add`、`build`、`deploy`、`download`、`env`、`install`、`list`、`new`、`patch`、`select`、`test` 均可用。`get [version]` 已接入共享 Rust 更新器：Windows 可下载并更新已安装小狼毫的 `rime.dll`；macOS 下载并校验 universal 压缩包后报错提示手动安装，尚不自动替换；Linux 等其他平台在联网前报错。`plum.capabilities.get` 仅在 Windows/macOS 为 `true`。省略版本时获取最新发布，支持 `host`、`proxy`、`token` 下载选项。
+
+交互式配方选择直接调用 Rust `plum.select_recipes(options)`：stdin 为 TTY 且 stderr 被识别为终端时使用方向键、空格多选及 `/` 筛选，否则退回从 stdin 读取编号或配方名的文本交互。选择结果的 `catalog` 和 `plum.catalog(options)` 返回的 `handle` 都是名录快照，可经 `options.catalog` 传给后续选择、查询及配方展开/安装操作，避免重新加载名录。
+
+绑定还提供 `current_dir()`、`mkdir(path)`、`remove(path, recursive)`、`tempdir(prefix)` 文件系统 API，以及 `parse_install_args(tokens, cwd)` 参数解析 API。临时目录由调用方显式清理；具体返回值、删除保护、参数规则及 `get(options)` 平台限制见 [rimeplum 文档](docs/rimeplum.zh-CN.md)。
+
+命令行测试：`./lua tests/rime_cli_test.lua`。
+
 ## 构建说明
 
 构建共享库可使用 xmake 或 CMake。可按以下步骤操作（也可参考 `./.github/workflows/ci.yml` 中的流程）：

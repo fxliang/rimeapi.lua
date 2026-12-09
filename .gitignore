@@ -21,3 +21,4 @@ lua.exe
 *.zip
 rime-plugins/
 api_test_*/
+rust/*/target/

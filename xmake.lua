@@ -9,6 +9,11 @@ target('lua')
   add_files('lua5.4/onelua.c')
   if not is_plat('windows', 'mingw') then
     add_cflags('-fPIC -DLUA_USE_LINUX')
+    if is_plat('macosx') then
+      add_ldflags('-Wl,-export_dynamic')
+    else
+      add_ldflags('-Wl,--export-dynamic')
+    end
   end
   after_build(function(target)
     print('copy ' .. target:targetfile() .. ' to ' .. os.projectdir())
@@ -24,7 +29,11 @@ target('lua5.4')
   if not is_plat('windows', 'mingw') then
     add_cflags('-fPIC -DLUA_USE_LINUX')
   end
-
+  if is_plat('windows') then
+    after_build(function(target)
+      os.trycp(target:targetfile(), path.join(os.projectdir(), 'lua5.4.lib'))
+    end)
+  end
 -------------------------------------------------------------------------------
 target('lua_interop')
   set_kind('static')
