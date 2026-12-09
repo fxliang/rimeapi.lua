@@ -61,6 +61,8 @@ LUA_CPATH='./?.so' lua5.4 tests/rimeplum_test.lua
 LUA_CPATH='./?.so' luajit tests/rimeplum_test.lua
 ```
 
+`rimeplum.lua` 优先从自身所在目录搜索 `.so`、`.dylib` 和 `.dll` 原生模块，然后使用原有的 `package.cpath`，因此模块放在脚本旁边时无需额外设置 `LUA_CPATH`。
+
 ## 数据模型
 
 默认工作区为 `~/.rime`，沿用上游四场地布局：

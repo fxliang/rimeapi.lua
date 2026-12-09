@@ -17,6 +17,11 @@ if (-not (Test-Path (Join-Path $cliDir 'crates/rime-plum/Cargo.toml'))) {
 }
 
 $output = Join-Path $root 'build/rimeplum/package'
+foreach ($library in @('lua5.4.lib', 'LuaJIT-static/lua51.lib')) {
+  if (-not (Test-Path (Join-Path $root $library))) {
+    throw "Missing static Lua library: $library. Build the Lua runtimes before building rimeplum."
+  }
+}
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 rustup target add $target
 

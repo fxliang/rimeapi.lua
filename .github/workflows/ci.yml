@@ -376,10 +376,10 @@ jobs:
         id: cache-luajit
         uses: actions/cache@v6
         with:
-          path: LuaJIT
-          key: ${{ runner.os }}-luajit-${{ matrix.arch }} 
-          restore-keys: |
-            ${{ runner.os }}-luajit-${{ matrix.arch }}
+          path: |
+            LuaJIT
+            LuaJIT-static
+          key: ${{ runner.os }}-luajit-static-v2-${{ matrix.arch }}
             
       - name: install luajit
         if: steps.cache-luajit.outputs.cache-hit != 'true'
