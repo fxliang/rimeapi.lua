@@ -178,7 +178,7 @@ endif()
 install(TARGETS lua
   RUNTIME DESTINATION .)
 
-option(RIMEAPI_BUILD_RIMEPLUM "Build rimeplum Lua bindings with Cargo (requires a sibling rime-cli checkout)" OFF)
+option(RIMEAPI_BUILD_RIMEPLUM "Build rimeplum Lua bindings with Cargo (requires the rime-cli submodule)" OFF)
 if(RIMEAPI_BUILD_RIMEPLUM)
   if(WIN32)
     message(FATAL_ERROR "Build rimeplum on Windows with scripts/build-rimeplum.ps1 after building the Lua runtimes")

@@ -23,7 +23,7 @@ indicatif = "0.17.11"
 mlua = { version = "0.11", features = ["module", "serialize"] }
 regex = "1"
 reqwest = { version = "0.11", features = ["json", "blocking"] }
-rime-plum = { path = "../../../rime-cli/crates/rime-plum", default-features = false }
+rime-plum = { path = "../rime-cli/crates/rime-plum", default-features = false }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 tempfile = "3"

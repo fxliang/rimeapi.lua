@@ -10,10 +10,10 @@ $manifest = Join-Path $root 'rust/rimeplum/Cargo.toml'
 $target = if ($Architecture -eq 'x64') { 'x86_64-pc-windows-msvc' } else { 'i686-pc-windows-msvc' }
 $luaTargetDir = Join-Path $root "build/rimeplum/$Architecture-lua54"
 $luaJitTargetDir = Join-Path $root "build/rimeplum/$Architecture-luajit"
-$cliDir = Join-Path (Split-Path -Parent $root) 'rime-cli'
+$cliDir = Join-Path $root 'rust/rime-cli'
 
 if (-not (Test-Path (Join-Path $cliDir 'crates/rime-plum/Cargo.toml'))) {
-  throw "Missing sibling rime-cli checkout at $cliDir"
+  throw "Missing rime-cli submodule at $cliDir; initialize submodules with 'git submodule update --init --recursive'"
 }
 
 $output = Join-Path $root 'build/rimeplum/package'

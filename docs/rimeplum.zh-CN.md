@@ -13,15 +13,15 @@
 
 ## 构建
 
-需要 Rust 工具链（Cargo），以及与 `rimeapi.lua` 同级的 `rime-cli` 检出：
+需要 Rust 工具链（Cargo）以及已初始化的 `rime-cli` submodule：
 
 ```text
 dev/
   rimeapi.lua/
-  rime-cli/crates/rime-plum/
+    rust/rime-cli/crates/rime-plum/
 ```
 
-绑定 crate 位于 `rust/rimeplum`，通过相对路径依赖上述 `rime-plum`，并直接复用同级检出中的 `src/ui.rs` 与 `src/get_rime.rs`，提供交互选择和引擎更新功能。
+绑定 crate 位于 `rust/rimeplum`，通过相对路径依赖 `rust/rime-cli` submodule 中的 `rime-plum` crate。克隆本仓库后运行 `git submodule update --init --recursive` 初始化依赖。
 
 推荐使用构建脚本，一次生成 Lua 5.4 与 LuaJIT 两个模块：
 

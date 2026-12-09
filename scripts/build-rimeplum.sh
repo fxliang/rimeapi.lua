@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
 # Build the rimeplum Lua modules for both Lua 5.4 and LuaJIT.
 #
-# The Rust crate lives in rust/rimeplum and reuses the rime-plum crate from a
-# sibling checkout (default: ../rime-cli/crates/rime-plum).
+# The Rust crate lives in rust/rimeplum and reuses the rime-plum submodule at
+# rust/rime-cli/crates/rime-plum.
 #
 # Outputs (next to this repository's Lua files):
 #   rimeplum_lua.so/.dylib/.dll      Lua 5.4
