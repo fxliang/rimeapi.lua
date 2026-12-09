@@ -14,11 +14,11 @@ use rime_plum::{
 };
 
 // Share the CLI implementations, including its TTY and text fallback behavior.
-#[path = "../../../../rime-cli/src/get_rime.rs"]
+#[path = "../../rime-cli/src/get_rime.rs"]
 mod get_rime;
 mod platform;
 #[allow(dead_code)]
-#[path = "../../../../rime-cli/src/ui.rs"]
+#[path = "../../rime-cli/src/ui.rs"]
 mod ui;
 
 struct CatalogSnapshot(Arc<rime_plum::配方名錄>);

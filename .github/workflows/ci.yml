@@ -28,17 +28,6 @@ jobs:
         with:
           submodules: true
 
-      - uses: actions/checkout@v7
-        if: matrix.maker == 'xmake'
-        with:
-          repository: fxliang/rime-cli
-          ref: 4b3f531b8c250798cfa1e32bf82dbb7afd14a601
-          path: rime-cli
-
-      - name: link rime-cli source dependency
-        if: matrix.maker == 'xmake'
-        run: ln -s "$GITHUB_WORKSPACE/rime-cli" "$GITHUB_WORKSPACE/../rime-cli"
-
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.maker == 'xmake'
 
@@ -159,17 +148,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
-
-      - uses: actions/checkout@v7
-        if: matrix.maker == 'xmake'
-        with:
-          repository: fxliang/rime-cli
-          ref: 4b3f531b8c250798cfa1e32bf82dbb7afd14a601
-          path: rime-cli
-
-      - name: link rime-cli source dependency
-        if: matrix.maker == 'xmake'
-        run: ln -s "$GITHUB_WORKSPACE/rime-cli" "$GITHUB_WORKSPACE/../rime-cli"
 
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.maker == 'xmake'
@@ -317,18 +295,6 @@ jobs:
         with:
           submodules: true
 
-      - uses: actions/checkout@v7
-        if: matrix.maker == 'xmake'
-        with:
-          repository: fxliang/rime-cli
-          ref: 4b3f531b8c250798cfa1e32bf82dbb7afd14a601
-          path: rime-cli
-
-      - name: link rime-cli source dependency
-        if: matrix.maker == 'xmake'
-        shell: pwsh
-        run: New-Item -ItemType Junction -Path (Join-Path $env:GITHUB_WORKSPACE '..\rime-cli') -Target (Join-Path $env:GITHUB_WORKSPACE 'rime-cli')
-
       - uses: xmake-io/github-action-setup-xmake@v1
         if: matrix.maker == 'xmake'
 
@@ -410,11 +376,11 @@ jobs:
           LUA_CPATH: '.;${{ github.workspace }}\build\rimeplum\package\?.dll;${{ github.workspace }}\?.dll'
           RIMECLI_LUA: '${{ github.workspace }}\LuaJIT\src\luajit.exe'
         run: |
-          luajit.exe tests/rimeplum_test.lua
-          luajit.exe tests/rime_cli_parser_test.lua
-          luajit.exe tests/rime_cli_engine_test.lua
-          luajit.exe tests/rime_cli_bridge_test.lua
-          luajit.exe tests/rime_cli_test.lua
+          .\LuaJIT\src\luajit.exe tests/rimeplum_test.lua
+          .\LuaJIT\src\luajit.exe tests/rime_cli_parser_test.lua
+          .\LuaJIT\src\luajit.exe tests/rime_cli_engine_test.lua
+          .\LuaJIT\src\luajit.exe tests/rime_cli_bridge_test.lua
+          .\LuaJIT\src\luajit.exe tests/rime_cli_test.lua
 
       - name: test Lua 5.4 rimeplum CLI
         if: matrix.maker == 'xmake'
