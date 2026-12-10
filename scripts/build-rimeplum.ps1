@@ -56,7 +56,8 @@ try {
   $env:LUA_LIB_NAME = 'lua5.4'
   $env:LUA_LIB = $root
   $env:LUA_LINK = 'static'
-  cargo build --manifest-path $manifest --release --target $target --target-dir $luaTargetDir
+  cargo build --manifest-path $manifest --release --target $target --target-dir $luaTargetDir `
+    --config "target.$target.rustflags=['-Ctarget-feature=+crt-static']"
   if ($LASTEXITCODE -ne 0) { throw 'Lua 5.4 rimeplum build failed' }
   $built = Join-Path $luaTargetDir "$target/release/rimeplum.dll"
   Copy-Item $built (Join-Path $output 'rimeplum_lua.dll') -Force
@@ -67,9 +68,8 @@ try {
     & cmd.exe /d /c 'msvcbuild.bat static'
     if ($LASTEXITCODE -ne 0) { throw 'LuaJIT static library build failed' }
     Copy-Item (Join-Path $luaJitSource 'lua51.lib') (Join-Path $luaJitLibDir 'lua51.lib') -Force
-
-    & cmd.exe /d /c 'msvcbuild.bat'
-    if ($LASTEXITCODE -ne 0) { throw 'LuaJIT runtime build failed' }
+    Copy-Item (Join-Path $luaJitSource 'luajit.exe') (Join-Path $output 'luajit.exe') -Force
+    Copy-Item (Join-Path $luaJitSource 'luajit.exe') (Join-Path $root 'luajit.exe') -Force
   }
   finally {
     Pop-Location
@@ -80,7 +80,8 @@ try {
   $env:LUA_LINK = 'static'
 
   cargo build --manifest-path $manifest --release --target $target --target-dir $luaJitTargetDir `
-    --no-default-features --features luajit
+    --no-default-features --features luajit `
+    --config "target.$target.rustflags=['-Ctarget-feature=+crt-static']"
   if ($LASTEXITCODE -ne 0) { throw 'LuaJIT rimeplum rebuild failed' }
   $luaJitBuilt = Join-Path $luaJitTargetDir "$target/release/rimeplum.dll"
   Copy-Item $luaJitBuilt (Join-Path $output 'rimeplum_luajit.dll') -Force

@@ -346,18 +346,36 @@ jobs:
         shell: pwsh
         run: .\scripts\build-rimeplum.ps1 -Architecture ${{ matrix.arch }}
 
+      - name: verify static LuaJIT runtime
+        if: matrix.maker == 'xmake'
+        shell: pwsh
+        run: |
+          $dependencies = & dumpbin.exe /DEPENDENTS .\luajit.exe
+          if ($LASTEXITCODE -ne 0) { throw 'dumpbin failed for luajit.exe' }
+          if ($dependencies -match '(?i)\blua51\.dll\b') {
+            throw 'The built luajit.exe unexpectedly depends on lua51.dll'
+          }
+          foreach ($module in @('rimeplum_lua.dll', 'rimeplum_luajit.dll')) {
+            $path = Join-Path .\build\rimeplum\package $module
+            $dependencies = & dumpbin.exe /DEPENDENTS $path
+            if ($LASTEXITCODE -ne 0) { throw "dumpbin failed for $module" }
+            if ($dependencies -match '(?i)\bVCRUNTIME\d+(?:_1)?\.dll\b') {
+              throw "$module unexpectedly depends on the dynamic MSVC runtime"
+            }
+          }
+
       - name: test rimeplum CLI
         if: matrix.maker == 'xmake'
         shell: cmd
         env:
           LUA_CPATH: '.;${{ github.workspace }}\build\rimeplum\package\?.dll;${{ github.workspace }}\?.dll'
-          RIMECLI_LUA: '${{ github.workspace }}\LuaJIT\src\luajit.exe'
+          RIMECLI_LUA: '${{ github.workspace }}\luajit.exe'
         run: |
-          .\LuaJIT\src\luajit.exe tests/rimeplum_test.lua
-          .\LuaJIT\src\luajit.exe tests/rime_cli_parser_test.lua
-          .\LuaJIT\src\luajit.exe tests/rime_cli_engine_test.lua
-          .\LuaJIT\src\luajit.exe tests/rime_cli_bridge_test.lua
-          .\LuaJIT\src\luajit.exe tests/rime_cli_test.lua
+          .\luajit.exe tests/rimeplum_test.lua
+          .\luajit.exe tests/rime_cli_parser_test.lua
+          .\luajit.exe tests/rime_cli_engine_test.lua
+          .\luajit.exe tests/rime_cli_bridge_test.lua
+          .\luajit.exe tests/rime_cli_test.lua
 
       - name: test Lua 5.4 rimeplum CLI
         if: matrix.maker == 'xmake'
@@ -376,9 +394,9 @@ jobs:
       - name: run tests
         shell: cmd
         env:
-          PATH: .\LuaJIT\src\;${{ github.workspace }}\build\rimeplum\package\;${{ env.PATH }}
+          PATH: .\;${{ github.workspace }}\build\rimeplum\package\;${{ env.PATH }}
           LUA_CPATH: '.;${{ github.workspace }}\build\rimeplum\package\?.dll;${{ github.workspace }}\?.dll'
-          RIMECLI_LUA: '${{ github.workspace }}\LuaJIT\src\luajit.exe'
+          RIMECLI_LUA: '${{ github.workspace }}\luajit.exe'
         run: |
           .\lua.exe test.lua api_test levers_api_test
           luajit.exe test.lua api_test levers_api_test
@@ -415,8 +433,7 @@ jobs:
           cp ./rimeplum.lua ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./build/rimeplum/package/rimeplum_lua.dll ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./build/rimeplum/package/rimeplum_luajit.dll ./rimeapi.lua-win${{ matrix.arch }}-dist/
-          cp ./LuaJIT/src/luajit.exe ./rimeapi.lua-win${{ matrix.arch }}-dist/
-          cp ./LuaJIT/src/lua51.dll ./rimeapi.lua-win${{ matrix.arch }}-dist/
+          cp ./build/rimeplum/package/luajit.exe ./rimeapi.lua-win${{ matrix.arch }}-dist/
 
       - name: zip artifact
         if: matrix.maker == 'xmake'
