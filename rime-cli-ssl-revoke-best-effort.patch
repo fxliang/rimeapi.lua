@@ -1,0 +1,22 @@
+diff --git a/crates/rime-plum/src/download.rs b/crates/rime-plum/src/download.rs
+index 597c6c8..02c0320 100644
+--- a/crates/rime-plum/src/download.rs
++++ b/crates/rime-plum/src/download.rs
+@@ -179,6 +179,17 @@ mod git {
+                 )
+             })?;
+         }
++        // Windows schannel 在證書吊銷分發點不可達時會令 TLS 握手失敗
++        // (CRYPT_E_REVOCATION_OFFLINE); 改爲盡力而爲, 離線時跳過吊銷檢查.
++        let mut ssl_options = curl::easy::SslOpt::new();
++        ssl_options.revoke_best_effort(true);
++        easy.ssl_options(&ssl_options).map_err(|e| {
++            git2::Error::new(
++                ErrorCode::GenericError,
++                ErrorClass::Net,
++                format!("無法配置 SSL 選項: {}", e),
++            )
++        })?;
+         INIT.call_once(move || {
+             // SAFETY: 在首次發起 git2 網絡傳輸前統一初始化一次;
+             // git2_curl::register 內部亦以 Once 保護, 不會重複註冊.

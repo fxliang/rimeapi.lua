@@ -63,8 +63,19 @@ if not RimeApi then
 
   -- get path divider
   local div = package.config:sub(1,1) == '\\' and '\\' or '/'
-  local script_cpath = script_path() .. div .. '?.dll' .. ';' .. script_path() .. div .. '?.dylib'
-  .. ';' .. script_path() .. div .. '?.so'
+  local exts
+  if package.config:sub(1,1) == '\\' then
+    exts = { 'dll', 'so', 'dylib' }
+  elseif (type(jit) == 'table' and jit.os == 'OSX') or (os.getenv('OSTYPE') or ''):match('^darwin') then
+    exts = { 'dylib', 'so', 'dll' }
+  else
+    exts = { 'so', 'dylib', 'dll' }
+  end
+  local parts = {}
+  for _, ext in ipairs(exts) do
+    parts[#parts + 1] = script_path() .. div .. '?.' .. ext
+  end
+  local script_cpath = table.concat(parts, ';')
   -- add the ?.so, ?.dylib or ?.dll to package.cpath ensure requiring
   -- you must keep the rime.dll, librime.dylib or librime.so in current search path
   package.cpath = package.cpath .. ';' .. script_cpath

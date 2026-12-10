@@ -13,9 +13,18 @@ end
 
 local sep = package.config:sub(1, 1)
 local dir = script_dir()
+-- 平台优先: Windows 先找 dll, macOS 先找 dylib, 其余先找 so
+local native_exts
+if sep == '\\' then
+  native_exts = { 'dll', 'so', 'dylib' }
+elseif (type(jit) == 'table' and jit.os == 'OSX') or (os.getenv('OSTYPE') or ''):match('^darwin') then
+  native_exts = { 'dylib', 'so', 'dll' }
+else
+  native_exts = { 'so', 'dylib', 'dll' }
+end
 do
   local patterns = {}
-  for _, ext in ipairs({ 'so', 'dylib', 'dll' }) do
+  for _, ext in ipairs(native_exts) do
     patterns[#patterns + 1] = dir .. sep .. '?.' .. ext
   end
   package.cpath = package.cpath .. ';' .. table.concat(patterns, ';')
@@ -23,6 +32,16 @@ do
 end
 
 local plum = require('rimeplum')
+
+-- Windows 控制台默認使用本地代碼頁 (如 GBK), 直接輸出 UTF-8 會顯示為亂碼.
+-- 借用 rimeapi 的 set_console_codepage 切換到 UTF-8, 退出時再恢復.
+local console_codepage
+if package.config:sub(1, 1) == '\\' then
+  local ok = pcall(require, 'rimeapi')
+  if ok and type(set_console_codepage) == 'function' then
+    console_codepage = set_console_codepage(65001)
+  end
+end
 
 -- ---------------------------------------------------------------------------
 -- 基礎工具
@@ -1081,11 +1100,20 @@ local function clean_error(message)
   return message
 end
 
+local function restore_console_codepage()
+  if console_codepage ~= nil and type(set_console_codepage) == 'function' then
+    set_console_codepage(console_codepage)
+  end
+end
+
 local ok, err = xpcall(function()
   run(arg or {})
 end, clean_error)
 
 if not ok then
   io.stderr:write('錯誤: ' .. tostring(err) .. '\n')
+  restore_console_codepage()
   os.exit(1)
 end
+
+restore_console_codepage()

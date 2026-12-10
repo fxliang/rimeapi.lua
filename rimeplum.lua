@@ -6,8 +6,21 @@ local native = type(jit) == 'table' and 'rimeplum_luajit' or 'rimeplum_lua'
 local source = debug.getinfo(1, 'S').source
 if source:sub(1, 1) == '@' then
   local directory = source:sub(2):match('^(.*[/\\])') or './'
-  package.cpath = directory .. '?.so;' .. directory .. '?.dylib;'
-    .. directory .. '?.dll;' .. package.cpath
+  local sep = package.config:sub(1, 1)
+  -- 平台优先: Windows 先找 dll, macOS 先找 dylib, 其余先找 so
+  local exts
+  if sep == '\\' then
+    exts = { 'dll', 'so', 'dylib' }
+  elseif (type(jit) == 'table' and jit.os == 'OSX') or (os.getenv('OSTYPE') or ''):match('^darwin') then
+    exts = { 'dylib', 'so', 'dll' }
+  else
+    exts = { 'so', 'dylib', 'dll' }
+  end
+  local patterns = {}
+  for _, ext in ipairs(exts) do
+    patterns[#patterns + 1] = directory .. '?.' .. ext
+  end
+  package.cpath = table.concat(patterns, ';') .. ';' .. package.cpath
 end
 local ok, module = pcall(require, native)
 if ok then

@@ -36,7 +36,7 @@ rimeplum_lua.so      # Lua 5.4（macOS/Windows 扩展名不同）
 rimeplum_luajit.so   # LuaJIT
 ```
 
-Windows 使用 `scripts/build-rimeplum.ps1 -Architecture x64|x86`，分别为 Lua 5.4 和 LuaJIT 生成 `rimeplum_lua.dll`、`rimeplum_luajit.dll`。两个模块分别静态链接 Lua 5.4 和 LuaJIT 的 Lua API，不依赖 `lua54.dll` / `lua51.dll` 导入库；宿主仍须使用匹配的 Lua 版本和 ABI。运行 CLI 时直接调用 `lua.exe rime-cli.lua` 或 `luajit.exe rime-cli.lua`。
+Windows 使用 `scripts/build-rimeplum.ps1 -Architecture x64|x86`，分别为 Lua 5.4 和 LuaJIT 生成 `rimeplum_lua.dll`、`rimeplum_luajit.dll`。LuaJIT 源码固定为 `LuaJIT` 子模块记录的 commit；脚本会调用 `msvcbuild.bat` 构建 LuaJIT 静态库与运行时，再构建绑定模块。需从匹配架构的 Visual Studio Developer PowerShell 运行。两个模块分别静态链接 Lua 5.4 和 LuaJIT 的 Lua API，不依赖 `lua54.dll` / `lua51.dll` 导入库；宿主仍须使用匹配的 Lua 版本和 ABI。运行 CLI 时直接调用 `lua.exe rime-cli.lua` 或 `luajit.exe rime-cli.lua`。
 
 CMake 用户可开启：
 
@@ -61,7 +61,7 @@ LUA_CPATH='./?.so' lua5.4 tests/rimeplum_test.lua
 LUA_CPATH='./?.so' luajit tests/rimeplum_test.lua
 ```
 
-`rimeplum.lua` 优先从自身所在目录搜索 `.so`、`.dylib` 和 `.dll` 原生模块，然后使用原有的 `package.cpath`，因此模块放在脚本旁边时无需额外设置 `LUA_CPATH`。
+`rimeplum.lua` 按平台优先顺序搜索（Windows 先找 `dll`，macOS 先找 `dylib`，其余先找 `so`）的原生模块，然后使用原有的 `package.cpath`，因此模块放在脚本旁边时无需额外设置 `LUA_CPATH`。
 
 ## 数据模型
 

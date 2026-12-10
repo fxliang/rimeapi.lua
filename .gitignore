@@ -22,3 +22,4 @@ lua.exe
 rime-plugins/
 api_test_*/
 rust/*/target/
+LuaJIT-static/

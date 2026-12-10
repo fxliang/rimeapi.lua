@@ -10,3 +10,6 @@
 [submodule "rime-cli"]
 	path = rust/rime-cli
 	url = https://github.com/lotem/rime-cli.git
+[submodule "LuaJIT"]
+	path = LuaJIT
+	url = https://github.com/LuaJIT/LuaJIT.git

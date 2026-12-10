@@ -12,6 +12,8 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 crate="$root/rust/rimeplum"
 manifest="$crate/Cargo.toml"
+cli_dir="$root/rust/rime-cli"
+patch_file="$root/rime-cli-ssl-revoke-best-effort.patch"
 
 if ! command -v cargo >/dev/null 2>&1; then
   echo "build-rimeplum: cargo not found in PATH" >&2
@@ -21,6 +23,28 @@ fi
 if [ ! -f "$manifest" ]; then
   echo "build-rimeplum: missing manifest: $manifest" >&2
   exit 1
+fi
+
+# Apply local submodule patches for the build, then restore the submodule.
+patch_applied=0
+cleanup_patch() {
+  if [ "$patch_applied" -eq 1 ]; then
+    git -C "$cli_dir" apply --reverse "$patch_file" || true
+  fi
+}
+trap cleanup_patch EXIT INT TERM
+
+if [ -f "$patch_file" ]; then
+  if git -C "$cli_dir" apply --reverse --check "$patch_file" >/dev/null 2>&1; then
+    echo "build-rimeplum: patch already applied: $(basename "$patch_file")"
+  elif git -C "$cli_dir" apply --check "$patch_file" >/dev/null 2>&1; then
+    git -C "$cli_dir" apply "$patch_file"
+    patch_applied=1
+    echo "build-rimeplum: applied $(basename "$patch_file")"
+  else
+    echo "build-rimeplum: cannot apply patch: $patch_file" >&2
+    exit 1
+  fi
 fi
 
 case "$(uname -s)" in

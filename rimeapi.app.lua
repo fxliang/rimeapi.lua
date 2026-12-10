@@ -64,7 +64,19 @@ if not RimeApi then
 
   local div = package.config:sub(1,1) == '\\' and '\\' or '/'
   local base = script_path()
-  local script_cpath = base .. div .. '?.dll' .. ';' .. base .. div .. '?.dylib' .. ';' .. base .. div .. '?.so'
+  local exts
+  if package.config:sub(1,1) == '\\' then
+    exts = { 'dll', 'so', 'dylib' }
+  elseif (type(jit) == 'table' and jit.os == 'OSX') or (os.getenv('OSTYPE') or ''):match('^darwin') then
+    exts = { 'dylib', 'so', 'dll' }
+  else
+    exts = { 'so', 'dylib', 'dll' }
+  end
+  local parts = {}
+  for _, ext in ipairs(exts) do
+    parts[#parts + 1] = base .. div .. '?.' .. ext
+  end
+  local script_cpath = table.concat(parts, ';')
   package.cpath = package.cpath .. ';' .. script_cpath
   require('rimeapi')
 end

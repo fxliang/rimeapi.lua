@@ -338,29 +338,6 @@ jobs:
           cmake --build build --config Release
           cmake --install build --prefix . --config Release
 
-      - name: cache luajit
-        id: cache-luajit
-        uses: actions/cache@v6
-        with:
-          path: |
-            LuaJIT
-            LuaJIT-static
-          key: ${{ runner.os }}-luajit-static-v2-${{ matrix.arch }}
-            
-      - name: install luajit
-        if: steps.cache-luajit.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: |
-          git clone -v --depth=1 https://github.com/LuaJIT/LuaJIT
-          pushd .\LuaJIT\src
-          .\msvcbuild.bat static
-          if ($LASTEXITCODE -ne 0) { throw 'LuaJIT static library build failed' }
-          New-Item -ItemType Directory -Force ..\..\LuaJIT-static | Out-Null
-          Copy-Item .\lua51.lib ..\..\LuaJIT-static\lua51.lib -Force
-          .\msvcbuild.bat
-          if ($LASTEXITCODE -ne 0) { throw 'LuaJIT runtime build failed' }
-          popd
-
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.maker == 'xmake'
 
