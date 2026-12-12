@@ -392,9 +392,6 @@ local continue = true
 local function main()
   init()
   local session_id = api:create_session()
-  if not api:select_schema(session_id, "luna_pinyin") then
-    print("Failed to select schema luna_pinyin")
-  end
   local str = api:get_current_schema(session_id, 256)
   api:drain_notifications()
   if not str then
