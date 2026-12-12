@@ -148,6 +148,11 @@ sent to the session as a Rime key sequence, with these special commands:
 The prompt shows a live schema/status header and an IDE-style completion menu;
 see [Interactive completion menu](#interactive-completion-menu) for its keys.
 
+For each key, the console prints `Commit text:` when the engine commits text,
+followed by `Unhandled key (would forward):` if the key was not consumed. The
+latter reports the key an input-method frontend would forward to the application;
+the console only displays it. A single key can produce both messages.
+
 ### `schema_tester.lua` — declarative schema testing
 
 ```sh

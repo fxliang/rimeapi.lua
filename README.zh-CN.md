@@ -156,6 +156,10 @@ RIMEAPI_TEST_USER_DIR=/tmp/rime ./lua test.lua api_test
 
 提示符上方会显示实时的 scheme/状态头部，并提供 IDE 风格的补全菜单；按键说明见[交互式补全菜单](#交互式补全菜单)。
 
+控制台逐键输出引擎提交的 `Commit text:`，随后在按键未被消费时输出
+`Unhandled key (would forward):`，表示输入法前端应将该按键转发给应用。
+控制台仅显示该事件；同一个按键可以同时产生提交文本和未处理按键两条消息。
+
 ### `schema_tester.lua` —— 声明式方案测试
 
 ```sh

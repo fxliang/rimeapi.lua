@@ -85,6 +85,8 @@ jobs:
 
       - name: test
         run: |
+          ./lua tests/rime_api_console_test.lua
+          luajit tests/rime_api_console_test.lua
           ./rimeapi.app.lua test.lua api_test levers_api_test
           ./lua test.lua api_test levers_api_test
           luajit test.lua api_test levers_api_test
@@ -104,6 +106,7 @@ jobs:
           cp -r ./shared ./rimeapi.lua-macos-dist/
           cp ./rimeapi.annotation.lua ./rimeapi.lua-macos-dist/
           cp ./rimeapi_completion.lua ./rimeapi.lua-macos-dist/
+          cp ./rimeapi_key_table.lua ./rimeapi.lua-macos-dist/
           cp ./README.md ./rimeapi.lua-macos-dist/
           cp ./README.zh-CN.md ./rimeapi.lua-macos-dist/
           cp -r ./docs ./rimeapi.lua-macos-dist/
@@ -236,6 +239,8 @@ jobs:
 
       - name: test
         run: |
+          ./lua tests/rime_api_console_test.lua
+          luajit tests/rime_api_console_test.lua
           ./rimeapi.app.lua test.lua api_test levers_api_test
           ./lua test.lua api_test levers_api_test
           luajit test.lua api_test levers_api_test
@@ -255,6 +260,7 @@ jobs:
           cp -r ./shared ./rimeapi.lua-ubuntu24.04-dist/
           cp ./rimeapi.annotation.lua ./rimeapi.lua-ubuntu24.04-dist/
           cp ./rimeapi_completion.lua ./rimeapi.lua-ubuntu24.04-dist/
+          cp ./rimeapi_key_table.lua ./rimeapi.lua-ubuntu24.04-dist/
           cp ./README.md ./rimeapi.lua-ubuntu24.04-dist/
           cp ./README.zh-CN.md ./rimeapi.lua-ubuntu24.04-dist/
           cp -r ./docs ./rimeapi.lua-ubuntu24.04-dist/
@@ -398,6 +404,8 @@ jobs:
           LUA_CPATH: '.;${{ github.workspace }}\build\rimeplum\package\?.dll;${{ github.workspace }}\?.dll'
           RIMECLI_LUA: '${{ github.workspace }}\luajit.exe'
         run: |
+          .\lua.exe tests/rime_api_console_test.lua
+          luajit.exe tests/rime_api_console_test.lua
           .\lua.exe test.lua api_test levers_api_test
           luajit.exe test.lua api_test levers_api_test
           luajit.exe .\rimeapi.app.lua test.lua api_test levers_api_test
@@ -416,6 +424,7 @@ jobs:
           cp -r ./shared ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./rimeapi.annotation.lua ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./rimeapi_completion.lua ./rimeapi.lua-win${{ matrix.arch }}-dist/
+          cp ./rimeapi_key_table.lua ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./README.md ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./README.zh-CN.md ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp -r ./docs ./rimeapi.lua-win${{ matrix.arch }}-dist/

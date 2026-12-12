@@ -99,6 +99,7 @@ local log_dir = arg[2] or (base_dir .. "/log")
 local shared_data_dir = arg[3] or (base_dir .. "/shared")
 
 local completion = require('rimeapi_completion')
+local key_table = require('rimeapi_key_table')
 local cp
 if package.config:sub(1, 1) == '\\' then
   cp = set_console_codepage() -- set codepage to UTF-8, and return the original codepage
@@ -265,6 +266,62 @@ local function print_session(session_id)
   end
 end
 
+--- process a key sequence, reporting commits before keys left for the application
+--- @param session_id RimeSession|integer
+--- @param input string
+--- @return boolean, string|nil
+local function process_key_sequence(session_id, input)
+  local keys = {}
+  local offset = 1
+  -- Validate the whole sequence before changing the session, as librime does.
+  while offset <= #input do
+    local next_offset = offset + 1
+    local repr = input:sub(offset, offset)
+    if repr == '{' and offset < #input then
+      local closing = input:find('}', offset + 1, true)
+      if not closing then return false, "Invalid key sequence: unmatched '{'" end
+      repr = input:sub(offset + 1, closing - 1)
+      next_offset = closing + 1
+    end
+    local keycode, mask = nil, 0
+    if #repr == 1 then
+      keycode = repr:byte()
+    else
+      local start = 1
+      while true do
+        local plus = repr:find('+', start, true)
+        if not plus then break end
+        local name = repr:sub(start, plus - 1)
+        local modifier = key_table.modifiers[name]
+        if not modifier then return false, 'Unknown modifier: ' .. name end
+        -- Each modifier is one bit; repeated prefixes must not add it twice.
+        if mask % (2 * modifier) < modifier then mask = mask + modifier end
+        start = plus + 1
+      end
+      keycode = key_table.keys[repr:sub(start)]
+    end
+    if not keycode then return false, 'Unknown key: ' .. repr end
+    local source = input:sub(offset, next_offset - 1)
+    keys[#keys + 1] = {keycode = keycode, mask = mask,
+      repr = source == ' ' and '{space}' or source}
+    offset = next_offset
+  end
+  for _, key in ipairs(keys) do
+    local handled = api:process_key(session_id, key.keycode, key.mask)
+    -- An unhandled key can still commit the current composition.
+    if api:get_commit(session_id, commit) then
+      print('Commit text:', commit.text)
+    end
+    if not handled then
+      print('Unhandled key (would forward):', key.repr)
+    end
+  end
+  if api:get_context(session_id, context) then
+    print_context(context)
+  end
+  return true
+end
+
 --- execute special commands
 --- @param input string
 --- @return boolean true if executed, false otherwise
@@ -383,7 +440,8 @@ local function main()
         continue = false
       end
       if not execute_special_command(session_id, input) then
-        if api:simulate_key_sequence(session_id, input) then print_session(session_id) end
+        local ok, err = process_key_sequence(session_id, input)
+        if not ok then print(err) end
       end
     end
     api:drain_notifications()
