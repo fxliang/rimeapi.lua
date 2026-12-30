@@ -11,7 +11,9 @@ BIN = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "rime-assista
 
 def main():
     with tempfile.TemporaryDirectory(prefix="rime-assistant-setup-") as tmp:
-        tmp = Path(tmp)
+        # Workspace/source paths are canonicalized by the application. macOS
+        # temporary directories can use symlink aliases (e.g. /var -> /private/var).
+        tmp = Path(tmp).resolve()
         user, shared = tmp / "user", tmp / "shared"
         user.mkdir()
         shared.mkdir()
