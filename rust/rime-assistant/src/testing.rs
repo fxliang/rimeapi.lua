@@ -186,6 +186,30 @@ pub fn require_pass(ws: &Workspace) -> Result<()> {
     Ok(())
 }
 
+/// Strip terminal controls for display in the assistant, not in the raw log files.
+fn plain_test_output(text: &str) -> String {
+    struct PlainText(String);
+
+    impl vte::Perform for PlainText {
+        fn print(&mut self, c: char) {
+            self.0.push(c);
+        }
+
+        fn execute(&mut self, byte: u8) {
+            if matches!(byte, b'\n' | b'\r' | b'\t') {
+                self.0.push(char::from(byte));
+            }
+        }
+    }
+
+    let mut output = PlainText(String::with_capacity(text.len()));
+    let mut parser = vte::Parser::new();
+    for byte in text.bytes() {
+        parser.advance(&mut output, byte);
+    }
+    output.0
+}
+
 pub fn run(
     ws: &Workspace,
     runtime: &Path,
@@ -263,8 +287,8 @@ pub fn run(
             fs::remove_file(entry.path())?;
         }
     }
-    let stdout = fs::read_to_string(&stdout_path).unwrap_or_default();
-    let stderr = fs::read_to_string(&stderr_path).unwrap_or_default();
+    let stdout = plain_test_output(&fs::read_to_string(&stdout_path).unwrap_or_default());
+    let stderr = plain_test_output(&fs::read_to_string(&stderr_path).unwrap_or_default());
     let report = Report {
         revision: revision.clone(),
         suite_sha256: hash(&serde_json::to_vec(&suite)?),
@@ -301,6 +325,24 @@ pub fn run(
 #[cfg(test)]
 mod assertion_tests {
     use super::*;
+
+    #[test]
+    fn test_output_strips_ansi_colors_and_preserves_chinese_layout() {
+        assert_eq!(
+            plain_test_output("\x1b[36m继承全局六项菜单\x1b[0m\n\t\x1b[32mpassed\x1b[0m\r\n"),
+            "继承全局六项菜单\n\tpassed\r\n"
+        );
+        let plain = "普通中文逗号，ASCII [36m\n";
+        assert_eq!(plain_test_output(plain), plain);
+    }
+
+    #[test]
+    fn test_output_strips_other_terminal_controls() {
+        assert_eq!(
+            plain_test_output("\x1b]0;window title\x07\x1b[2J结果：\x1b]8;;https://example.com\x1b\\报告\x1b]8;;\x1b\\\x07"),
+            "结果：报告"
+        );
+    }
 
     #[test]
     fn generated_cases_use_short_named_functions_without_dropping_checks() {
