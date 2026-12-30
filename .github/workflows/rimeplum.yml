@@ -50,6 +50,16 @@ jobs:
         with:
           components: clippy, rustfmt
 
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-${{ runner.arch }}
+          cache-on-failure: true
+          workspaces: |
+            rimeapi.lua/rust/rimeplum -> target
+            rimeapi.lua/rust/rimeplum -> ../../build/rimeplum/lua54
+            rimeapi.lua/rust/rimeplum -> ../../build/rimeplum/luajit
+
       - name: Check Rust binding
         working-directory: rimeapi.lua
         run: |

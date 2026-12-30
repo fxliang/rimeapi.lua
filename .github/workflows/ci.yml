@@ -31,6 +31,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.maker == 'xmake'
 
+      - name: cache Rust dependencies
+        if: matrix.maker == 'xmake'
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-${{ runner.arch }}
+          cache-on-failure: true
+          workspaces: |
+            rust/rime-assistant -> ../../build/rime-assistant
+            rust/rimeplum -> ../../build/rimeplum/lua54
+            rust/rimeplum -> ../../build/rimeplum/luajit
+
       - name: setup librime
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -187,6 +198,17 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.maker == 'xmake'
+
+      - name: cache Rust dependencies
+        if: matrix.maker == 'xmake'
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-${{ runner.arch }}
+          cache-on-failure: true
+          workspaces: |
+            rust/rime-assistant -> ../../build/rime-assistant
+            rust/rimeplum -> ../../build/rimeplum/lua54
+            rust/rimeplum -> ../../build/rimeplum/luajit
 
       - name: compute librime short hash
         id: librime-hash
@@ -412,6 +434,17 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.maker == 'xmake'
+
+      - name: cache Rust dependencies
+        if: matrix.maker == 'xmake'
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-${{ runner.arch }}-${{ matrix.arch }}
+          cache-on-failure: true
+          workspaces: |
+            rust/rime-assistant -> ../../build/rime-assistant/${{ matrix.arch }}
+            rust/rimeplum -> ../../build/rimeplum/${{ matrix.arch }}-lua54
+            rust/rimeplum -> ../../build/rimeplum/${{ matrix.arch }}-luajit
 
       - name: build rimeplum modules
         if: matrix.maker == 'xmake'
