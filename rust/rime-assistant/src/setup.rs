@@ -562,9 +562,7 @@ fn launcher(
                         );
                     }
                     let root = std::path::absolute(expanded(&form.values[WORKSPACE]))?;
-                    if form.new
-                        && root.starts_with(preferences::workspaces_dir()?)
-                    {
+                    if form.new && root.starts_with(preferences::workspaces_dir()?) {
                         fs::create_dir_all(root.parent().context("workspace parent")?)?;
                     }
                     let user = expanded(&form.values[USER]);

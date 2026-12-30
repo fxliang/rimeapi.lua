@@ -601,7 +601,10 @@ pub fn run(
         if let Some(active) = console.as_mut() {
             let size = terminal.size()?;
             let view = crate::console::viewport(Rect::new(0, 0, size.width, size.height));
-            let ended = match active.resize(view.width, view.height).and_then(|_| active.poll()) {
+            let ended = match active
+                .resize(view.width, view.height)
+                .and_then(|_| active.poll())
+            {
                 Ok(Some(status)) => Some(if status.success() {
                     t("Trial console finished. Live files and working copy unchanged.").to_string()
                 } else {
@@ -620,7 +623,10 @@ pub fn run(
                     if let Some(ws) = &ws {
                         if let Err(e) = chat.save(ws) {
                             save_enabled = false;
-                            chat.push("assistant", format!("Conversation could not be saved: {e:#}"));
+                            chat.push(
+                                "assistant",
+                                format!("Conversation could not be saved: {e:#}"),
+                            );
                         }
                     }
                 }
@@ -1340,10 +1346,15 @@ pub fn run(
                         Ok(ws) => {
                             let (runtime, lua) = (runtime.clone(), lua.clone());
                             let size = terminal.size()?;
-                            let view = crate::console::viewport(Rect::new(0, 0, size.width, size.height));
+                            let view =
+                                crate::console::viewport(Rect::new(0, 0, size.width, size.height));
                             operation = Some(Box::new(move || {
                                 Ok(Completed::Console(crate::console::Console::start(
-                                    &ws, &runtime, lua.as_deref(), view.width, view.height
+                                    &ws,
+                                    &runtime,
+                                    lua.as_deref(),
+                                    view.width,
+                                    view.height,
                                 )?))
                             }));
                         }
@@ -1698,10 +1709,7 @@ fn send(
     text: String,
     cancel: ai::Cancellation,
 ) -> Operation {
-    let checkpoint = ws
-        .as_deref()
-        .map(crate::checkpoints::capture)
-        .transpose();
+    let checkpoint = ws.as_deref().map(crate::checkpoints::capture).transpose();
     let (ws, runtime, options, history) = (
         ws.clone(),
         runtime.to_path_buf(),

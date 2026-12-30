@@ -1,7 +1,7 @@
 mod ai;
 mod checkpoints;
-mod conversation;
 mod console;
+mod conversation;
 mod i18n;
 mod lua_process;
 mod preferences;
@@ -159,7 +159,11 @@ fn main() -> Result<()> {
     } else {
         None
     };
-    let root = cli.workspace.as_deref().or(default_root.as_deref()).unwrap();
+    let root = cli
+        .workspace
+        .as_deref()
+        .or(default_root.as_deref())
+        .unwrap();
     if let Some(Action::Init { user, shared }) = &cli.command {
         if cli.workspace.is_none() {
             std::fs::create_dir_all(root.parent().context("workspace parent")?)?;

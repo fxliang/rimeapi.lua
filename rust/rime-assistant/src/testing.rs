@@ -257,11 +257,13 @@ pub fn run(
     let stdout_path = ws.root.join("reports").join(format!("{name}.stdout.log"));
     let stderr_path = ws.root.join("reports").join(format!("{name}.stderr.log"));
     let mut cmd = crate::lua_process::command(&lua, &runtime, &run)?;
-    cmd.arg(crate::lua_process::child_path(&runtime.join("schema_tester.lua"))?)
-        .arg("suite.lua")
-        .stdin(Stdio::null())
-        .stdout(fs::File::create(&stdout_path)?)
-        .stderr(fs::File::create(&stderr_path)?);
+    cmd.arg(crate::lua_process::child_path(
+        &runtime.join("schema_tester.lua"),
+    )?)
+    .arg("suite.lua")
+    .stdin(Stdio::null())
+    .stdout(fs::File::create(&stdout_path)?)
+    .stderr(fs::File::create(&stderr_path)?);
     let mut child = cmd.spawn().context("start schema_tester")?;
     let start = Instant::now();
     let (status, timed_out) = loop {

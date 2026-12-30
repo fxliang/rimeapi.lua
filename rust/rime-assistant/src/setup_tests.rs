@@ -127,8 +127,7 @@ fn tools_are_hidden_when_detected_and_new_tasks_stay_in_hidden_directory() {
     form.new = false;
     form.values[WORKSPACE] = display_path(temp.path());
     form.set_mode(true).unwrap();
-    assert!(expanded(&form.values[WORKSPACE])
-        .starts_with(preferences::workspaces_dir().unwrap()));
+    assert!(expanded(&form.values[WORKSPACE]).starts_with(preferences::workspaces_dir().unwrap()));
 }
 
 #[test]
