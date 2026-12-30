@@ -83,9 +83,16 @@ if not RimeApi then
 end
 -------------------------------------------------------------------------------
 local base_dir = script_path()
+-- Pipe clients may opt out of readline; PTY/ConPTY clients use normal interactive mode.
+local stdio = arg[1] == "--stdio"
+if stdio then
+  table.remove(arg, 1)
+  io.stdout:setvbuf('no')
+  io.stderr:setvbuf('no')
+end
 
 local function print_usage()
-  print("Usage: lua rime_api_console.lua [user_data_dir] [log_dir] [shared_data_dir]")
+  print("Usage: lua rime_api_console.lua [--stdio] [user_data_dir] [log_dir] [shared_data_dir]")
   print("Defaults: " .. base_dir .. "/user " .. base_dir .. "/log " .. base_dir .. "/shared")
 end
 
@@ -101,7 +108,7 @@ local shared_data_dir = arg[3] or (base_dir .. "/shared")
 local completion = require('rimeapi_completion')
 local key_table = require('rimeapi_key_table')
 local cp
-if package.config:sub(1, 1) == '\\' then
+if not stdio and package.config:sub(1, 1) == '\\' then
   cp = set_console_codepage() -- set codepage to UTF-8, and return the original codepage
   print("switched console codepage:", 65001, "from", cp)
 end
@@ -413,8 +420,14 @@ local function main()
       header = status_header(status)
       schema_id = status.schema_id
     end
-    local completions = completion.build(api, schema_id)
-    local input = readline(prompt, history, nil, nil, completions, header)
+    local input
+    if stdio then
+      if header then print(header) end
+      input = io.read('*l')
+    else
+      local completions = completion.build(api, schema_id)
+      input = readline(prompt, history, nil, nil, completions, header)
+    end
     if input == nil then
       break
     elseif input == '' then

@@ -11,6 +11,43 @@ See the [Lua API guide](docs/api.md) for initialization, lifecycle, ownership,
 and API behavior. The complete signatures are in
 [`rimeapi.annotation.lua`](rimeapi.annotation.lua).
 
+## Rust AI schema workbench
+
+In the workbench, `/` opens a command menu. `/provider` opens forms for multiple
+providers, each with its own Base URL, key environment variable and model list;
+`/model` selects a provider/model. Profile selections and masked keys persist in
+`~/.rime-assistant/settings.json` (`%USERPROFILE%` on Windows).
+
+Release archives include `rime-assistant` (`.exe` on Windows): a Rust TUI/CLI
+for copying explicit user/shared sources, reviewing AI proposals, testing fresh
+fixtures with the bundled runtime, and exporting accepted changes. Live writes
+require a separate review and confirmation. Use the [skill](skills/rime-assistant/SKILL.md) with an
+external coding agent, or configure an OpenAI-compatible provider for the TUI.
+File isolation is **not** OS sandboxing; only execute trusted Lua/plugins.
+
+```sh
+./rime-assistant
+```
+
+Start directly in a conversation: type a message and press Enter. A leading `/`
+immediately opens a filterable command menu; arrows select and Enter runs.
+Use `/provider` or `/model` for the API, and `/directories` to import copied
+resources only when needed. No setup wizard or schema selection blocks chatting.
+Diffs and test results appear in the conversation; writes and code execution
+require explicit approval. API keys are stored in the local user settings file
+(environment variables can override them) and never enter workspaces. Scriptable CLI commands remain available.
+
+New workspaces live in `~/.rime-assistant/workspaces/`; startup restores the last
+workspace, and `--workspace` can select another location. Older settings are read
+when the new settings file is absent; existing workspaces stay in place.
+Use `/try` to test the current copied resources in a floating console with the
+original Tab completion and history. `Ctrl+]` closes it; `Shift+PgUp/PgDn` or the
+mouse wheel scrolls output. It uses PTY on Unix and ConPTY on Windows 10 1809+.
+
+Build: `sh scripts/build-rime-assistant.sh`, or on Windows
+`pwsh scripts/build-rime-assistant.ps1 -Architecture x64`.
+See the [guide (Chinese)](docs/rime-assistant.zh-CN.md).
+
 ## Build Instructions
 To build the shared libraries, use xmake or CMake. Follow these steps (or the workflow in `./.github/workflows/ci.yml`):
 

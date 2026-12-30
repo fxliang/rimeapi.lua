@@ -1,0 +1,29 @@
+[package]
+name = "rime-assistant"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Isolated Rime schema editing and acceptance workbench"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+crossterm = "0.28"
+fs2 = "0.4"
+ratatui = { version = "0.29", features = ["unstable-rendered-line-info"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+similar = "2"
+walkdir = "2"
+unicode-segmentation = "1"
+tempfile = "3"
+portable-pty = { version = "0.9.0", path = "vendor/portable-pty" }
+vt100 = "0.15"
+vte = "0.11"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

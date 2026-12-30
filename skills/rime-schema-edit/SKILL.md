@@ -5,6 +5,10 @@ description: Modify, customize, or fix a Rime input schema and verify the result
 
 # Modify and verify a Rime schema
 
+For a Rust workbench, see [rime-assistant](../rime-assistant/SKILL.md): snapshot
+explicit user/shared sources, resume tasks, test fresh copies and export reviewed
+changes. External coding agents can use it without the built-in AI provider.
+
 Carry a requested schema change through inspection, implementation, deployment,
 and executable tests. A request to modify a schema authorizes these steps; do not
 stop at a proposal or ask for approval again unless a material decision is missing.

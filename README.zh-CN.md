@@ -36,6 +36,23 @@ Windows 发行包分别包含 Lua 5.4（`lua.exe` + `rimeplum_lua.dll`）与 Lua
 
 命令行测试：`./lua tests/rime_cli_test.lua`。
 
+## Rust Rime 方案助手
+
+完整发行包包含 `rime-assistant`（Windows 为 `rime-assistant.exe`）。
+直接运行进入对话，用 `/provider`、`/model` 或 `/settings` 配置 API，
+用 `/directories` 选择用户与共享源目录并创建工作副本。修改、测试和写回分别确认。
+
+配置与 API Key 保存在 `~/.rime-assistant/settings.json`，默认工作空间放在
+`~/.rime-assistant/workspaces/`；Windows 的 `~` 对应 `%USERPROFILE%`。
+启动恢复上次工作空间，也可用 `--workspace` 指定其他位置。新配置不存在时兼容读取旧配置，
+已有工作空间不自动移动；旧路径已删除时，重新选择目录即可在新位置创建副本。
+
+`/try` 在浮动控制台中试用当前副本，保留原生 Tab 补全、自动提示与历史。
+`Ctrl+]` 关闭浮窗，滚轮或 `Shift+PgUp/PgDn` 回看输出。
+Unix 使用 PTY，Windows 使用 ConPTY（需要 Windows 10 1809 或更新版本）。
+文件隔离不是系统沙箱，只运行可信 Lua/插件。
+详细用法与构建命令见[方案助手文档](docs/rime-assistant.zh-CN.md)。
+
 ## 构建说明
 
 构建共享库可使用 xmake 或 CMake。可按以下步骤操作（也可参考 `./.github/workflows/ci.yml` 中的流程）：
@@ -178,6 +195,18 @@ RIMEAPI_TEST_USER_DIR=/tmp/rime ./lua test.lua api_test
 如需借助 LLM 生成测试配置，可参考 [`skills/schema-tester/SKILL.md`](skills/schema-tester/SKILL.md)。
 
 如需 AI 自动修改方案并测试确认，可使用 [`rime-schema-edit`](skills/rime-schema-edit/SKILL.md)。发布包会将 `agent-skills/skills/` 中的 Rime 配置 skills 合并到 `skills/` 下，与本项目的 skills 一起提供，包含其 references、assets 和 agent metadata。
+
+### `rime-assistant` —— Rust AI 方案工作台
+
+工作台支持 `/` 打开命令菜单：`/provider` 弹窗添加/编辑多个供应商，每个供应商可配置多个模型；`/model` 交互选择供应商与模型。配置自动记住，Key 掩码输入且仅保留在当前会话。
+
+发行包附带 Rust TUI，可指定 user/shared 数据源，复制到可恢复工作区后进行 AI 提案、diff 审阅、独立副本验收和导出，不自动回写真实目录。也可由外部 coding agent 携带 [skill](skills/rime-assistant/SKILL.md) 使用等价 CLI。
+
+```sh
+./rime-assistant
+```
+
+启动直接进入对话：输入需求按 Enter 发送，`/` 即时显示命令菜单。`/provider` 连接服务、`/model` 选模型；需要文件时再用 `/workspace` 导入 user/shared 到隐藏工作区，不要求选择方案。助手可多轮解释、查看文件，修改 diff 和测试结果展示在对话中，写入副本和执行测试时分别确认。API Key 保存在本地 settings.json，环境变量可覆盖，绝不写入工作区或对话。文件隔离不是 OS 安全沙箱，测试前需信任 Lua/插件。CLI 与环境变量仍可使用，详情见[使用指南](docs/rime-assistant.zh-CN.md)。
 
 ### `rime_deployer.lua` —— 部署用户数据
 

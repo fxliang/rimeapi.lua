@@ -67,6 +67,24 @@ jobs:
         if: matrix.maker == 'xmake'
         run: sh scripts/build-rimeplum.sh
 
+      - name: build and test Rust schema assistant
+        if: matrix.maker == 'xmake'
+        run: |
+          sh scripts/build-rime-assistant.sh
+          python3 tests/rime_assistant_smoke.py
+          python3 tests/rime_assistant_console.py ./rime-assistant
+          python3 tests/rime_api_console_stdio.py
+          python3 tests/rime_assistant_tui.py
+          python3 tests/rime_assistant_setup.py
+          python3 tests/rime_assistant_providers.py
+          python3 tests/rime_assistant_provider_auth.py
+          python3 tests/rime_assistant_http_error.py
+          python3 tests/rime_assistant_chat.py
+          python3 tests/rime_assistant_skills.py
+          python3 tests/rime_assistant_suspend.py
+          python3 tests/rime_assistant_apply_live.py
+          python3 tests/rime_assistant_flow.py
+
       - name: test rimeplum CLI
         if: matrix.maker == 'xmake'
         env:
@@ -86,6 +104,7 @@ jobs:
       - name: test
         run: |
           ./lua tests/rime_api_console_test.lua
+          ./lua tests/schema_tester_path_test.lua
           luajit tests/rime_api_console_test.lua
           ./rimeapi.app.lua test.lua api_test levers_api_test
           ./lua test.lua api_test levers_api_test
@@ -125,10 +144,16 @@ jobs:
           cp ./rimeplum.lua ./rimeapi.lua-macos-dist/
           cp ./rimeplum_lua.dylib ./rimeapi.lua-macos-dist/
           cp ./rimeplum_luajit.dylib ./rimeapi.lua-macos-dist/
+          cp ./rime-assistant ./rimeapi.lua-macos-dist/
+          cp ./rust/rime-assistant/vendor/portable-pty/LICENSE.md ./rimeapi.lua-macos-dist/portable-pty.LICENSE.md
 
       - name: tar artifact
         if: matrix.maker == 'xmake'
         run: tar czf rimeapi.lua-macos-dist.tar.gz ./rimeapi.lua-macos-dist/
+
+      - name: test extracted assistant package
+        if: matrix.maker == 'xmake'
+        run: python3 tests/rime_assistant_package.py rimeapi.lua-macos-dist.tar.gz
 
       - name: upload artifact
         if: matrix.maker == 'xmake'
@@ -221,6 +246,24 @@ jobs:
         if: matrix.maker == 'xmake'
         run: sh scripts/build-rimeplum.sh
 
+      - name: build and test Rust schema assistant
+        if: matrix.maker == 'xmake'
+        run: |
+          sh scripts/build-rime-assistant.sh
+          python3 tests/rime_assistant_smoke.py
+          python3 tests/rime_assistant_console.py ./rime-assistant
+          python3 tests/rime_api_console_stdio.py
+          python3 tests/rime_assistant_tui.py
+          python3 tests/rime_assistant_setup.py
+          python3 tests/rime_assistant_providers.py
+          python3 tests/rime_assistant_provider_auth.py
+          python3 tests/rime_assistant_http_error.py
+          python3 tests/rime_assistant_chat.py
+          python3 tests/rime_assistant_skills.py
+          python3 tests/rime_assistant_suspend.py
+          python3 tests/rime_assistant_apply_live.py
+          python3 tests/rime_assistant_flow.py
+
       - name: test rimeplum CLI
         if: matrix.maker == 'xmake'
         env:
@@ -240,6 +283,7 @@ jobs:
       - name: test
         run: |
           ./lua tests/rime_api_console_test.lua
+          ./lua tests/schema_tester_path_test.lua
           luajit tests/rime_api_console_test.lua
           ./rimeapi.app.lua test.lua api_test levers_api_test
           ./lua test.lua api_test levers_api_test
@@ -278,10 +322,16 @@ jobs:
           cp ./rimeplum.lua ./rimeapi.lua-ubuntu24.04-dist/
           cp ./rimeplum_lua.so ./rimeapi.lua-ubuntu24.04-dist/
           cp ./rimeplum_luajit.so ./rimeapi.lua-ubuntu24.04-dist/
+          cp ./rime-assistant ./rimeapi.lua-ubuntu24.04-dist/
+          cp ./rust/rime-assistant/vendor/portable-pty/LICENSE.md ./rimeapi.lua-ubuntu24.04-dist/portable-pty.LICENSE.md
 
       - name: tar artifact
         if: matrix.maker == 'xmake'
         run: tar czf rimeapi.lua-ubuntu24.04-dist.tar.gz ./rimeapi.lua-ubuntu24.04-dist/
+
+      - name: test extracted assistant package
+        if: matrix.maker == 'xmake'
+        run: python3 tests/rime_assistant_package.py rimeapi.lua-ubuntu24.04-dist.tar.gz
 
       - name: upload artifact
         if: matrix.maker == 'xmake'
@@ -352,6 +402,23 @@ jobs:
         shell: pwsh
         run: .\scripts\build-rimeplum.ps1 -Architecture ${{ matrix.arch }}
 
+      - name: build and test Rust schema assistant
+        if: matrix.maker == 'xmake'
+        shell: pwsh
+        run: |
+          .\scripts\build-rime-assistant.ps1 -Architecture ${{ matrix.arch }}
+          if ($LASTEXITCODE -ne 0) { throw 'Assistant build failed' }
+          python tests/rime_assistant_smoke.py
+          if ($LASTEXITCODE -ne 0) { throw 'Assistant smoke failed' }
+          python tests/rime_api_console_stdio.py
+          if ($LASTEXITCODE -ne 0) { throw 'Console stdio smoke failed' }
+          $target = if ('${{ matrix.arch }}' -eq 'x64') { 'x86_64-pc-windows-msvc' } else { 'i686-pc-windows-msvc' }
+          cargo test --locked --manifest-path rust/rime-assistant/Cargo.toml --target $target `
+            --target-dir build/rime-assistant/${{ matrix.arch }} `
+            --config "target.$target.rustflags=['-Ctarget-feature=+crt-static']" `
+            console::native_tests::canonical_paths_support_native_logs_and_user_database -- --ignored
+          if ($LASTEXITCODE -ne 0) { throw 'Native console PTY/path regression failed' }
+
       - name: verify static LuaJIT runtime
         if: matrix.maker == 'xmake'
         shell: pwsh
@@ -405,6 +472,7 @@ jobs:
           RIMECLI_LUA: '${{ github.workspace }}\luajit.exe'
         run: |
           .\lua.exe tests/rime_api_console_test.lua
+          .\lua.exe tests/schema_tester_path_test.lua
           luajit.exe tests/rime_api_console_test.lua
           .\lua.exe test.lua api_test levers_api_test
           luajit.exe test.lua api_test levers_api_test
@@ -443,10 +511,19 @@ jobs:
           cp ./build/rimeplum/package/rimeplum_lua.dll ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./build/rimeplum/package/rimeplum_luajit.dll ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./build/rimeplum/package/luajit.exe ./rimeapi.lua-win${{ matrix.arch }}-dist/
+          cp ./rime-assistant.exe ./rimeapi.lua-win${{ matrix.arch }}-dist/
+          cp ./rust/rime-assistant/vendor/portable-pty/LICENSE.md ./rimeapi.lua-win${{ matrix.arch }}-dist/portable-pty.LICENSE.md
 
       - name: zip artifact
         if: matrix.maker == 'xmake'
         run: 7z a -tzip rimeapi.lua-win${{ matrix.arch }}-dist.zip .\rimeapi.lua-win${{ matrix.arch }}-dist
+
+      - name: test extracted assistant package
+        if: matrix.maker == 'xmake'
+        shell: pwsh
+        run: |
+          python tests/rime_assistant_package.py rimeapi.lua-win${{ matrix.arch }}-dist.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Extracted assistant package smoke failed' }
 
       - name: upload artifact
         if: matrix.maker == 'xmake'

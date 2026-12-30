@@ -32,7 +32,22 @@ executed with `loadfile`, not `require`.
 
 ## Minimal template
 
+Prefer **short named functions** for assertions and inspection helpers, especially
+multi-condition checks or candidate scans. Pass the function itself (`assert =
+check_candidates`), not a long expression string or inline anonymous function.
+The console prints string expressions verbatim; long Lua widens the result table
+and makes the terminal hard to read. Keep helper names short and print only concise
+diagnostics. Do not remove checks just to shorten output.
+
 ```lua
+local function first_is_a()
+  return cand[1] ~= nil and cand[1].text == '啊'
+end
+
+local function show_preedit()
+  print(ctx.composition.preedit)
+end
+
 return {
   schema_id = 'luna_pinyin',
   user_data_dir = 'schema_test_user_data_dir', -- relative to the working directory
@@ -41,9 +56,9 @@ return {
   deploy = {
     default = {
       tests = {
-        { send = 'a', assert = "cand[1].text == '啊'" },
+        { send = 'a', assert = first_is_a },
         -- run a helper for its output, without pass/fail:
-        { send = 'wei', run = [[print(ctx.composition.preedit)]] },
+        { send = 'wei', run = show_preedit },
       },
     },
   },

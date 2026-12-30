@@ -491,7 +491,7 @@ local function test_func()
       end
       local source_content = read_lines(info.source:sub(2), info.linedefined, info.lastlinedefined)
       local function_names = extract_function_name_robust(source_content)
-      local src = info.source:match("([^/\\]+)$")
+      local src = info.source:gsub("^@", ""):match("([^/\\]+)$")
       if #function_names > 0 then
         return '  ' .. table.concat(function_names, ', ') .. '@' .. src .. ':' .. info.linedefined
       end
