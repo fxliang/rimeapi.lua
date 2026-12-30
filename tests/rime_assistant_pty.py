@@ -70,41 +70,56 @@ class Tui:
     def paste(self, text):
         self.send(b"\x1b[200~" + text.encode() + b"\x1b[201~")
 
-    def wait(self, text):
-        text = text.encode() if isinstance(text, str) else text
+    def _wait_screen(self, matches, failure):
         start = time.monotonic()
-        while normalized(text) not in normalized(self.data):
+        while True:
+            matched = matches()
+            # A draw can span multiple PTY reads. Drain it before accepting a
+            # match: while a permission card is being erased, its title can
+            # disappear before its old label does. Acting on that mixed frame
+            # can send the next command and confirmation together as a paste.
+            ready = select.select([self.fd], [], [], 0.05 if matched else 0.1)[0]
+            if matched and not ready:
+                return
             if time.monotonic() - start > 10:
-                # Show screen cells, never raw streams (which might include sensitive input).
-                raise AssertionError(f"TUI missing {text!r}; screen={normalized(self.data)[:3500]!r}")
-            if select.select([self.fd], [], [], 0.1)[0]:
-                chunk = os.read(self.fd, 65536)
+                raise AssertionError(failure())
+            if ready:
+                try:
+                    chunk = os.read(self.fd, 65536)
+                except OSError as err:
+                    if err.errno != errno.EIO:
+                        raise
+                    raise AssertionError("TUI exited unexpectedly") from err
                 if not chunk:
                     raise AssertionError("TUI exited unexpectedly")
                 self.data.extend(chunk)
 
+    def wait(self, text):
+        text = text.encode() if isinstance(text, str) else text
+        # Show screen cells, never raw streams (which might include sensitive input).
+        self._wait_screen(
+            lambda: normalized(text) in normalized(self.data),
+            lambda: f"TUI missing {text!r}; screen={normalized(self.data)[:3500]!r}",
+        )
+
     def wait_absent(self, text):
         text = text.encode() if isinstance(text, str) else text
-        start = time.monotonic()
-        while normalized(text) in normalized(self.data):
-            if time.monotonic() - start > 10:
-                raise AssertionError(f"TUI still shows {text!r}")
-            if select.select([self.fd], [], [], 0.1)[0]:
-                self.data.extend(os.read(self.fd, 65536))
+        self._wait_screen(
+            lambda: normalized(text) not in normalized(self.data),
+            lambda: f"TUI still shows {text!r}",
+        )
 
     def wait_composer(self, text):
         """Wait for a complete editor frame, not the same text in chat/menu."""
-        start = time.monotonic()
-        while True:
+        def matches():
             rows = screen_rows(self.data)
             for row, value in enumerate(rows):
                 if "Provider:" in value and "Model:" in value and row >= 2:
                     if rows[row - 2].strip() == text and not rows[row - 1].strip():
-                        return
-            if time.monotonic() - start > 10:
-                raise AssertionError("TUI composer did not reach the expected input")
-            if select.select([self.fd], [], [], 0.1)[0]:
-                self.data.extend(os.read(self.fd, 65536))
+                        return True
+            return False
+
+        self._wait_screen(matches, lambda: "TUI composer did not reach the expected input")
 
     def click(self, text):
         self.wait(text)

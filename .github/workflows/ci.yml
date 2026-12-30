@@ -67,10 +67,18 @@ jobs:
         if: matrix.maker == 'xmake'
         run: sh scripts/build-rimeplum.sh
 
-      - name: build and test Rust schema assistant
+      - name: build Rust schema assistant
         if: matrix.maker == 'xmake'
+        timeout-minutes: 15
+        run: sh scripts/build-rime-assistant.sh
+
+      - name: test Rust schema assistant
+        if: matrix.maker == 'xmake'
+        timeout-minutes: 10
+        env:
+          PYTHONUNBUFFERED: '1'
         run: |
-          sh scripts/build-rime-assistant.sh
+          set -x
           python3 tests/rime_assistant_smoke.py
           python3 tests/rime_assistant_console.py ./rime-assistant
           python3 tests/rime_api_console_stdio.py
@@ -246,10 +254,18 @@ jobs:
         if: matrix.maker == 'xmake'
         run: sh scripts/build-rimeplum.sh
 
-      - name: build and test Rust schema assistant
+      - name: build Rust schema assistant
         if: matrix.maker == 'xmake'
+        timeout-minutes: 15
+        run: sh scripts/build-rime-assistant.sh
+
+      - name: test Rust schema assistant
+        if: matrix.maker == 'xmake'
+        timeout-minutes: 10
+        env:
+          PYTHONUNBUFFERED: '1'
         run: |
-          sh scripts/build-rime-assistant.sh
+          set -x
           python3 tests/rime_assistant_smoke.py
           python3 tests/rime_assistant_console.py ./rime-assistant
           python3 tests/rime_api_console_stdio.py
