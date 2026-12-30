@@ -12,7 +12,9 @@ BIN = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "rime-assista
 
 def main():
     with tempfile.TemporaryDirectory(prefix="rime-assistant-tui-") as tmp:
-        tmp = Path(tmp)
+        # macOS temp paths can use /var, which canonicalizes to /private/var.
+        # Match the canonical source paths stored and displayed by the assistant.
+        tmp = Path(tmp).resolve()
         user, shared, ws = tmp / "user", tmp / "shared", tmp / "task"
         user.mkdir()
         shared.mkdir()
@@ -22,8 +24,8 @@ def main():
         with Tui(BIN, ["--workspace", str(ws)], ROOT, env) as tui:
             tui.wait("Message · Enter send")
             rows = screen_rows(tui.data)
-            assert rows[0].strip() == f"User: {user}"
-            assert rows[1].strip() == f"Shared: {shared}"
+            assert rows[0].strip() == f"User: {user}", rows[0]
+            assert rows[1].strip() == f"Shared: {shared}", rows[1]
             assert "Conversation" not in "".join(rows)
             assert "PgUp/PgDn" not in "".join(rows)
             tui.send("iaqrytbesc")
