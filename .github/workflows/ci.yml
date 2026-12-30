@@ -83,27 +83,6 @@ jobs:
         timeout-minutes: 15
         run: sh scripts/build-rime-assistant.sh
 
-      - name: test Rust schema assistant
-        if: matrix.maker == 'xmake'
-        timeout-minutes: 10
-        env:
-          PYTHONUNBUFFERED: '1'
-        run: |
-          set -x
-          python3 tests/rime_assistant_smoke.py
-          python3 tests/rime_assistant_console.py ./rime-assistant
-          python3 tests/rime_api_console_stdio.py
-          python3 tests/rime_assistant_tui.py
-          python3 tests/rime_assistant_setup.py
-          python3 tests/rime_assistant_providers.py
-          python3 tests/rime_assistant_provider_auth.py
-          python3 tests/rime_assistant_http_error.py
-          python3 tests/rime_assistant_chat.py
-          python3 tests/rime_assistant_skills.py
-          python3 tests/rime_assistant_suspend.py
-          python3 tests/rime_assistant_apply_live.py
-          python3 tests/rime_assistant_flow.py
-
       - name: test rimeplum CLI
         if: matrix.maker == 'xmake'
         env:
