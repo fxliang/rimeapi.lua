@@ -22,7 +22,6 @@ lua.exe
 rime-plugins/
 api_test_*/
 rust/*/target/
-LuaJIT-static/
 /rime-assistant
 .rime-assistant/
 __pycache__/

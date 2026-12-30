@@ -178,17 +178,6 @@ endif()
 install(TARGETS lua
   RUNTIME DESTINATION .)
 
-option(RIMEAPI_BUILD_RIMEPLUM "Build rimeplum Lua bindings with Cargo (requires the rime-cli submodule)" OFF)
-if(RIMEAPI_BUILD_RIMEPLUM)
-  if(WIN32)
-    message(FATAL_ERROR "Build rimeplum on Windows with scripts/build-rimeplum.ps1 after building the Lua runtimes")
-  endif()
-  add_custom_target(rimeplum ALL
-    COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/build-rimeplum.sh"
-    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-    COMMENT "Building rimeplum Lua modules")
-endif()
-
 if(RIMEAPI_BUILD_BINDINGS)
 install(TARGETS rimeapi_lua noti_bridge
   LIBRARY DESTINATION .

@@ -49,6 +49,12 @@ Build: `sh scripts/build-rime-assistant.sh`, or on Windows
 See the [guide (Chinese)](docs/rime-assistant.zh-CN.md).
 
 ## Build Instructions
+
+On Windows, build the standalone LuaJIT runtime from a matching Visual Studio
+Developer PowerShell with `pwsh scripts/build-luajit.ps1 -Architecture x64`
+(or `x86`). This produces a statically linked `luajit.exe` without a `lua51.dll`
+dependency.
+
 To build the shared libraries, use xmake or CMake. Follow these steps (or the workflow in `./.github/workflows/ci.yml`):
 
 The C++/Lua interop component can also be built and tested independently of

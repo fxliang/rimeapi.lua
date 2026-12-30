@@ -39,8 +39,6 @@ jobs:
           cache-on-failure: true
           workspaces: |
             rust/rime-assistant -> ../../build/rime-assistant
-            rust/rimeplum -> ../../build/rimeplum/lua54
-            rust/rimeplum -> ../../build/rimeplum/luajit
 
       - name: setup librime
         env:
@@ -74,30 +72,10 @@ jobs:
           brew install luajit
           luajit -v
 
-      - name: build rimeplum modules
-        if: matrix.maker == 'xmake'
-        run: sh scripts/build-rimeplum.sh
-
       - name: build Rust schema assistant
         if: matrix.maker == 'xmake'
         timeout-minutes: 15
         run: sh scripts/build-rime-assistant.sh
-
-      - name: test rimeplum CLI
-        if: matrix.maker == 'xmake'
-        env:
-          RIMECLI_LUA: ${{ github.workspace }}/lua
-        run: |
-          ./lua tests/rimeplum_test.lua
-          ./lua tests/rime_cli_parser_test.lua
-          ./lua tests/rime_cli_engine_test.lua
-          ./lua tests/rime_cli_bridge_test.lua
-          ./lua tests/rime_cli_test.lua
-          luajit tests/rimeplum_test.lua
-          luajit tests/rime_cli_parser_test.lua
-          luajit tests/rime_cli_engine_test.lua
-          luajit tests/rime_cli_bridge_test.lua
-          luajit tests/rime_cli_test.lua
 
       - name: test
         run: |
@@ -138,10 +116,6 @@ jobs:
           cp ./schema_tester_config.lua ./rimeapi.lua-macos-dist/
           cp ./noti_bridge.dylib ./rimeapi.lua-macos-dist/
           cp ./lua ./rimeapi.lua-macos-dist/
-          cp ./rime-cli.lua ./rimeapi.lua-macos-dist/
-          cp ./rimeplum.lua ./rimeapi.lua-macos-dist/
-          cp ./rimeplum_lua.dylib ./rimeapi.lua-macos-dist/
-          cp ./rimeplum_luajit.dylib ./rimeapi.lua-macos-dist/
           cp ./rime-assistant ./rimeapi.lua-macos-dist/
           cp ./rust/rime-assistant/vendor/portable-pty/LICENSE.md ./rimeapi.lua-macos-dist/portable-pty.LICENSE.md
 
@@ -186,8 +160,6 @@ jobs:
           cache-on-failure: true
           workspaces: |
             rust/rime-assistant -> ../../build/rime-assistant
-            rust/rimeplum -> ../../build/rimeplum/lua54
-            rust/rimeplum -> ../../build/rimeplum/luajit
 
       - name: compute librime short hash
         id: librime-hash
@@ -251,10 +223,6 @@ jobs:
           sudo apt install -y luajit
           luajit -v
 
-      - name: build rimeplum modules
-        if: matrix.maker == 'xmake'
-        run: sh scripts/build-rimeplum.sh
-
       - name: build Rust schema assistant
         if: matrix.maker == 'xmake'
         timeout-minutes: 15
@@ -280,22 +248,6 @@ jobs:
           python3 tests/rime_assistant_suspend.py
           python3 tests/rime_assistant_apply_live.py
           python3 tests/rime_assistant_flow.py
-
-      - name: test rimeplum CLI
-        if: matrix.maker == 'xmake'
-        env:
-          RIMECLI_LUA: ${{ github.workspace }}/lua
-        run: |
-          ./lua tests/rimeplum_test.lua
-          ./lua tests/rime_cli_parser_test.lua
-          ./lua tests/rime_cli_engine_test.lua
-          ./lua tests/rime_cli_bridge_test.lua
-          ./lua tests/rime_cli_test.lua
-          luajit tests/rimeplum_test.lua
-          luajit tests/rime_cli_parser_test.lua
-          luajit tests/rime_cli_engine_test.lua
-          luajit tests/rime_cli_bridge_test.lua
-          luajit tests/rime_cli_test.lua
 
       - name: test
         run: |
@@ -335,10 +287,6 @@ jobs:
           cp ./noti_bridge.so ./rimeapi.lua-ubuntu24.04-dist/
           cp ./librime.so ./rimeapi.lua-ubuntu24.04-dist/
           cp ./lua ./rimeapi.lua-ubuntu24.04-dist/
-          cp ./rime-cli.lua ./rimeapi.lua-ubuntu24.04-dist/
-          cp ./rimeplum.lua ./rimeapi.lua-ubuntu24.04-dist/
-          cp ./rimeplum_lua.so ./rimeapi.lua-ubuntu24.04-dist/
-          cp ./rimeplum_luajit.so ./rimeapi.lua-ubuntu24.04-dist/
           cp ./rime-assistant ./rimeapi.lua-ubuntu24.04-dist/
           cp ./rust/rime-assistant/vendor/portable-pty/LICENSE.md ./rimeapi.lua-ubuntu24.04-dist/portable-pty.LICENSE.md
 
@@ -422,13 +370,10 @@ jobs:
           cache-on-failure: true
           workspaces: |
             rust/rime-assistant -> ../../build/rime-assistant/${{ matrix.arch }}
-            rust/rimeplum -> ../../build/rimeplum/${{ matrix.arch }}-lua54
-            rust/rimeplum -> ../../build/rimeplum/${{ matrix.arch }}-luajit
 
-      - name: build rimeplum modules
-        if: matrix.maker == 'xmake'
+      - name: build LuaJIT runtime
         shell: pwsh
-        run: .\scripts\build-rimeplum.ps1 -Architecture ${{ matrix.arch }}
+        run: .\scripts\build-luajit.ps1 -Architecture ${{ matrix.arch }}
 
       - name: build and test Rust schema assistant
         if: matrix.maker == 'xmake'
@@ -448,7 +393,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native console PTY/path regression failed' }
 
       - name: verify static LuaJIT runtime
-        if: matrix.maker == 'xmake'
         shell: pwsh
         run: |
           $dependencies = & dumpbin.exe /DEPENDENTS .\luajit.exe
@@ -456,48 +400,12 @@ jobs:
           if ($dependencies -match '(?i)\blua51\.dll\b') {
             throw 'The built luajit.exe unexpectedly depends on lua51.dll'
           }
-          foreach ($module in @('rimeplum_lua.dll', 'rimeplum_luajit.dll')) {
-            $path = Join-Path .\build\rimeplum\package $module
-            $dependencies = & dumpbin.exe /DEPENDENTS $path
-            if ($LASTEXITCODE -ne 0) { throw "dumpbin failed for $module" }
-            if ($dependencies -match '(?i)\bVCRUNTIME\d+(?:_1)?\.dll\b') {
-              throw "$module unexpectedly depends on the dynamic MSVC runtime"
-            }
-          }
-
-      - name: test rimeplum CLI
-        if: matrix.maker == 'xmake'
-        shell: cmd
-        env:
-          LUA_CPATH: '.;${{ github.workspace }}\build\rimeplum\package\?.dll;${{ github.workspace }}\?.dll'
-          RIMECLI_LUA: '${{ github.workspace }}\luajit.exe'
-        run: |
-          .\luajit.exe tests/rimeplum_test.lua
-          .\luajit.exe tests/rime_cli_parser_test.lua
-          .\luajit.exe tests/rime_cli_engine_test.lua
-          .\luajit.exe tests/rime_cli_bridge_test.lua
-          .\luajit.exe tests/rime_cli_test.lua
-
-      - name: test Lua 5.4 rimeplum CLI
-        if: matrix.maker == 'xmake'
-        shell: cmd
-        env:
-          LUA_CPATH: '.;${{ github.workspace }}\build\rimeplum\package\?.dll;${{ github.workspace }}\?.dll'
-          RIMECLI_LUA: '${{ github.workspace }}\lua.exe'
-        run: |
-          lua.exe -e "require('rimeplum')"
-          lua.exe tests/rimeplum_test.lua
-          lua.exe tests/rime_cli_parser_test.lua
-          lua.exe tests/rime_cli_engine_test.lua
-          lua.exe tests/rime_cli_bridge_test.lua
-          lua.exe tests/rime_cli_test.lua
 
       - name: run tests
         shell: cmd
         env:
-          PATH: .\;${{ github.workspace }}\build\rimeplum\package\;${{ env.PATH }}
-          LUA_CPATH: '.;${{ github.workspace }}\build\rimeplum\package\?.dll;${{ github.workspace }}\?.dll'
-          RIMECLI_LUA: '${{ github.workspace }}\luajit.exe'
+          PATH: ${{ github.workspace }};${{ env.PATH }}
+          LUA_CPATH: '${{ github.workspace }}\?.dll;;'
         run: |
           .\lua.exe tests/rime_api_console_test.lua
           .\lua.exe tests/schema_tester_path_test.lua
@@ -534,11 +442,7 @@ jobs:
           cp ./schema_tester_config.lua ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./noti_bridge.dll ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./lua.exe ./rimeapi.lua-win${{ matrix.arch }}-dist/
-          cp ./rime-cli.lua ./rimeapi.lua-win${{ matrix.arch }}-dist/
-          cp ./rimeplum.lua ./rimeapi.lua-win${{ matrix.arch }}-dist/
-          cp ./build/rimeplum/package/rimeplum_lua.dll ./rimeapi.lua-win${{ matrix.arch }}-dist/
-          cp ./build/rimeplum/package/rimeplum_luajit.dll ./rimeapi.lua-win${{ matrix.arch }}-dist/
-          cp ./build/rimeplum/package/luajit.exe ./rimeapi.lua-win${{ matrix.arch }}-dist/
+          cp ./luajit.exe ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./rime-assistant.exe ./rimeapi.lua-win${{ matrix.arch }}-dist/
           cp ./rust/rime-assistant/vendor/portable-pty/LICENSE.md ./rimeapi.lua-win${{ matrix.arch }}-dist/portable-pty.LICENSE.md
 
