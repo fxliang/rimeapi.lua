@@ -1016,7 +1016,6 @@ fn ai_context_round_trip(api: ai::Api) {
     assert_eq!(result.usage.input, Some(200));
     assert_eq!(result.usage.output, Some(40));
     assert_eq!(result.usage.total, Some(240));
-    assert_eq!(result.usage.cost, None);
     assert!(ws.root.join("proposal.json").is_file());
     assert!(!ws.root.join("suite.json").exists());
     assert!(!ws.diff().unwrap().contains("page_size"));

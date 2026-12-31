@@ -233,32 +233,41 @@ fn provider_name(options: &AiOptions) -> String {
         .unwrap_or_else(|| t("Custom API").into())
 }
 
-fn usage_status(last: Option<&(ai::Usage, Duration)>, width: u16) -> String {
+fn usage_status(last: Option<&(ai::Usage, Duration)>, total: &ai::Usage, width: u16) -> String {
     let number = |value: Option<u64>| value.map(|n| n.to_string()).unwrap_or_else(|| "—".into());
     let Some((usage, elapsed)) = last else {
         if width < 100 {
-            return t("Tokens ↑— ↓— · cost — · cache —").into();
+            return t("Total tokens ↑— ↓— · cache —").into();
         }
-        return t("Tokens ↑— ↓— · total — · cache — · reasoning — · cost — · Enter send · Alt+Enter newline · / menu").into();
+        return t("Total tokens ↑— ↓— · total — · cache — · reasoning — · Enter send · Alt+Enter newline · / menu").into();
     };
-    let cost = usage
-        .cost
-        .map(|cost| format!("{cost:.6} (API)"))
-        .unwrap_or_else(|| "—".into());
     if width < 100 {
         return crate::ui_format!(
-            "Last ↑{} ↓{} · cost {cost} · cache {} · {:.1}s",
-            "最近 ↑{} ↓{} · 费用 {cost} · 缓存 {} · {:.1}秒",
-            "最近 ↑{} ↓{} · 費用 {cost} · 快取 {} · {:.1}秒",
+            "Total ↑{} ↓{} · last ↑{} ↓{} · cache {} · {:.1}s",
+            "累计 ↑{} ↓{} · 最近 ↑{} ↓{} · 缓存 {} · {:.1}秒",
+            "累計 ↑{} ↓{} · 最近 ↑{} ↓{} · 快取 {} · {:.1}秒",
+            number(total.input),
+            number(total.output),
             number(usage.input),
             number(usage.output),
-            number(usage.cached),
+            number(total.cached),
             elapsed.as_secs_f64()
         );
     }
-    crate::ui_format!("Last tokens ↑{} ↓{} · total {} · cache {} · reasoning {} · cost {cost} · {} calls · {:.1}s", "最近 token ↑{} ↓{} · 总计 {} · 缓存 {} · 推理 {} · 费用 {cost} · {} 次调用 · {:.1}秒", "最近 token ↑{} ↓{} · 總計 {} · 快取 {} · 推理 {} · 費用 {cost} · {} 次呼叫 · {:.1}秒",
-        number(usage.input), number(usage.output), number(usage.total), number(usage.cached),
-        number(usage.reasoning), usage.requests, elapsed.as_secs_f64())
+    crate::ui_format!(
+        "Total tokens ↑{} ↓{} · total {} · cache {} · reasoning {} · last ↑{} ↓{} · {} calls · {:.1}s",
+        "累计 token ↑{} ↓{} · 总计 {} · 缓存 {} · 推理 {} · 最近 ↑{} ↓{} · {} 次调用 · {:.1}秒",
+        "累計 token ↑{} ↓{} · 總計 {} · 快取 {} · 推理 {} · 最近 ↑{} ↓{} · {} 次呼叫 · {:.1}秒",
+        number(total.input),
+        number(total.output),
+        number(total.total),
+        number(total.cached),
+        number(total.reasoning),
+        number(usage.input),
+        number(usage.output),
+        total.requests,
+        elapsed.as_secs_f64()
+    )
 }
 
 fn truncate_cells(text: &str, width: u16) -> String {
@@ -325,11 +334,14 @@ fn draw_composer(
     show_cursor: bool,
 ) {
     frame.render_widget(Block::default().style(composer_style()), area);
+    // Keep a full background-colored row above the editor text so input does
+    // not sit flush against the transcript area.
+    let top_padding = u16::from(area.height >= 4);
     let editor_area = Rect::new(
         area.x + u16::from(area.width > 0),
-        area.y,
+        area.y + top_padding,
         area.width.saturating_sub(2),
-        area.height.saturating_sub(1).min(2),
+        area.height.saturating_sub(1 + top_padding).min(2),
     );
     let lines = composer_lines(&printable(input), editor_area.width);
     let (cursor_row, cursor_column) = cursor_position(input, cursor, editor_area.width);
@@ -434,7 +446,7 @@ impl Pending {
             Self::Clean => {
                 "Delete runs/ cache only? Draft and reports kept. Enter clear · Esc cancel"
             }
-            Self::Clear => "Clear conversation, input history, rewind checkpoints and test cache? Current edits, proposals, tests and reports kept. Live files unchanged. Enter clear · Esc cancel",
+            Self::Clear => "Clear conversation, input history, token totals, rewind checkpoints and test cache? Current edits, proposals, tests and reports kept. Live files unchanged. Enter clear · Esc cancel",
             Self::Restore { .. } => "Rewind copied files and conversation to BEFORE this input? Live files NOT reverted. Rerun tests, or review /apply-live for a suite-less import snapshot restoration. Enter rewind · Esc cancel",
         })
     }
@@ -596,6 +608,7 @@ pub fn run(
     let mut started = Instant::now();
     let mut provider = provider_name(&options);
     let mut last_usage = None;
+    let mut total_usage = ai::Usage::default();
     let mut console: Option<crate::console::Console> = None;
     loop {
         if let Some(active) = console.as_mut() {
@@ -642,7 +655,9 @@ pub fn run(
                     console = Some(active);
                 }
                 Ok(Completed::Chat(reply)) => {
-                    last_usage = Some((reply.usage, started.elapsed()));
+                    let elapsed = started.elapsed();
+                    total_usage.merge(&reply.usage);
+                    last_usage = Some((reply.usage, elapsed));
                     chat.push("assistant", reply.text);
                     if reply.proposal {
                         pending = Some(Pending::Apply);
@@ -673,7 +688,7 @@ pub fn run(
                 }
                 Ok(Completed::Cleared) => {
                     chat = Conversation::default();
-                    chat.push("assistant", t("History and test cache cleared. Current edits, proposals, acceptance tests and reports kept. Live files unchanged.").into());
+                    chat.push("assistant", t("History, token totals and test cache cleared. Current edits, proposals, acceptance tests and reports kept. Live files unchanged.").into());
                     input.clear();
                     cursor = 0;
                     draft = None;
@@ -685,6 +700,7 @@ pub fn run(
                     menu_choice = 0;
                     command_choice = 0;
                     last_usage = None;
+                    total_usage = ai::Usage::default();
                     save_enabled = true;
                 }
                 Ok(Completed::Output(text)) => chat.push("assistant", text),
@@ -728,7 +744,7 @@ pub fn run(
             let areas = Layout::vertical([
                 Constraint::Length(2),
                 Constraint::Min(3),
-                Constraint::Length(3),
+                Constraint::Length(4),
                 Constraint::Length(1),
             ])
             .split(frame.area());
@@ -961,8 +977,12 @@ pub fn run(
                 );
             }
             frame.render_widget(
-                Paragraph::new(usage_status(last_usage.as_ref(), areas[3].width))
-                    .style(status_style()),
+                Paragraph::new(usage_status(
+                    last_usage.as_ref(),
+                    &total_usage,
+                    areas[3].width,
+                ))
+                .style(status_style()),
                 areas[3],
             );
             let commands = command_matches(&input);
@@ -2016,12 +2036,12 @@ mod tests {
     }
 
     #[test]
-    fn composer_has_two_input_rows_one_metadata_row_and_an_unpainted_status() {
+    fn composer_has_top_padding_two_input_rows_one_metadata_row_and_an_unpainted_status() {
         use ratatui::{backend::TestBackend, Terminal};
         assert_ne!(composer_style().bg, crate::render::message_style(false).bg);
         assert_ne!(composer_style().bg, crate::render::message_style(true).bg);
         assert_eq!(composer_style().bg, Some(Color::Rgb(46, 52, 66)));
-        let mut terminal = Terminal::new(TestBackend::new(80, 4)).unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(80, 5)).unwrap();
         for input in [
             "",
             "short",
@@ -2032,7 +2052,7 @@ mod tests {
                 .draw(|frame| {
                     draw_composer(
                         frame,
-                        Rect::new(0, 0, 80, 3),
+                        Rect::new(0, 0, 80, 4),
                         input,
                         input.len(),
                         "Example",
@@ -2040,28 +2060,30 @@ mod tests {
                         true,
                     );
                     frame.render_widget(
-                        Paragraph::new(usage_status(None, 80)).style(status_style()),
-                        Rect::new(0, 3, 80, 1),
+                        Paragraph::new(usage_status(None, &ai::Usage::default(), 80))
+                            .style(status_style()),
+                        Rect::new(0, 4, 80, 1),
                     );
                 })
                 .unwrap();
             let buffer = terminal.backend().buffer();
             let row = |y| (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>();
-            assert!(row(2).contains("Provider: Example · Model: model-id"));
-            assert!(row(3).starts_with("Tokens ↑— ↓—"));
-            for y in 0..3 {
+            assert!(row(0).trim().is_empty());
+            assert!(row(3).contains("Provider: Example · Model: model-id"));
+            assert!(row(4).starts_with("Total tokens ↑— ↓—"));
+            for y in 0..4 {
                 for x in 0..80 {
                     assert_eq!(buffer[(x, y)].bg, composer_style().bg.unwrap());
                 }
             }
             for x in 0..80 {
-                assert_eq!(buffer[(x, 3)].bg, Color::Reset);
+                assert_eq!(buffer[(x, 4)].bg, Color::Reset);
             }
             if input.starts_with("hidden") {
-                assert!(row(0).contains("visible"));
-                assert_eq!(buffer[(1, 1)].symbol(), "你");
-                assert_eq!(buffer[(3, 1)].symbol(), "好");
-                assert!(!row(0).contains("hidden"));
+                assert!(row(1).contains("visible"));
+                assert_eq!(buffer[(1, 2)].symbol(), "你");
+                assert_eq!(buffer[(3, 2)].symbol(), "好");
+                assert!(!row(1).contains("hidden"));
             }
         }
         for (width, height) in [(1, 1), (2, 2), (3, 3), (20, 3)] {
@@ -2083,24 +2105,35 @@ mod tests {
     }
 
     #[test]
-    fn usage_status_uses_only_reported_numbers_and_labels_the_last_turn() {
+    fn usage_status_shows_cumulative_and_last_turn_without_cost() {
         let usage = ai::Usage {
-            requests: 2,
+            requests: 1,
+            input: Some(120),
+            output: Some(30),
+            total: Some(150),
+            cached: Some(80),
+            reasoning: None,
+        };
+        let total = ai::Usage {
+            requests: 3,
             input: Some(1234),
             output: Some(56),
             total: Some(1290),
             cached: Some(100),
-            reasoning: None,
-            cost: Some(0.0012),
+            reasoning: Some(20),
         };
         let sample = (usage, Duration::from_millis(1250));
-        let text = usage_status(Some(&sample), 140);
-        assert!(text.contains("Last tokens ↑1234 ↓56"));
-        assert!(text.contains("total 1290 · cache 100 · reasoning —"));
-        assert!(text.contains("cost 0.001200 (API) · 2 calls · 1.2s"));
-        let compact = usage_status(Some(&sample), 80);
-        assert!(compact.contains("cost 0.001200 (API)"));
+        let text = usage_status(Some(&sample), &total, 140);
+        assert!(text.contains("Total tokens ↑1234 ↓56 · total 1290 · cache 100 · reasoning 20"));
+        assert!(text.contains("last ↑120 ↓30 · 3 calls · 1.2s"));
+        assert!(!text.to_lowercase().contains("cost"));
+        let compact = usage_status(Some(&sample), &total, 80);
+        assert!(compact.contains("Total ↑1234 ↓56 · last ↑120 ↓30 · cache 100"));
+        assert!(!compact.to_lowercase().contains("cost"));
         assert!(Line::raw(compact).width() <= 80);
+        let empty = usage_status(None, &ai::Usage::default(), 80);
+        assert!(empty.contains("Total tokens ↑— ↓— · cache —"));
+        assert!(!empty.to_lowercase().contains("cost"));
     }
 
     #[test]

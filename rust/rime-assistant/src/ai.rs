@@ -390,8 +390,6 @@ pub struct Usage {
     pub cached: Option<u64>,
     pub reasoning: Option<u64>,
     pub total: Option<u64>,
-    /// Provider-reported cost only; no currency or price is inferred.
-    pub cost: Option<f64>,
 }
 
 impl Usage {
@@ -436,18 +434,34 @@ impl Usage {
                 sum.zip(value).and_then(|(a, b)| a.checked_add(b))
             };
         }
-        let cost = usage["cost"]
-            .as_f64()
-            .filter(|cost| cost.is_finite() && *cost >= 0.0);
-        self.cost = if first {
-            cost
-        } else {
-            self.cost
-                .zip(cost)
-                .map(|(a, b)| a + b)
-                .filter(|cost| cost.is_finite())
-        };
         self.requests += 1;
+    }
+
+    pub fn merge(&mut self, turn: &Usage) {
+        if turn.requests == 0 {
+            return;
+        }
+        if self.requests == 0 {
+            *self = Usage {
+                requests: turn.requests,
+                input: turn.input,
+                output: turn.output,
+                cached: turn.cached,
+                reasoning: turn.reasoning,
+                total: turn.total,
+            };
+            return;
+        }
+        self.requests = self.requests.saturating_add(turn.requests);
+        for (sum, value) in [
+            (&mut self.input, turn.input),
+            (&mut self.output, turn.output),
+            (&mut self.cached, turn.cached),
+            (&mut self.reasoning, turn.reasoning),
+            (&mut self.total, turn.total),
+        ] {
+            *sum = sum.zip(value).and_then(|(a, b)| a.checked_add(b));
+        }
     }
 }
 
@@ -942,14 +956,14 @@ mod http_tests {
             &json!({"usage":{
             "prompt_tokens":120,"completion_tokens":30,"total_tokens":150,
             "prompt_tokens_details":{"cached_tokens":80},
-            "completion_tokens_details":{"reasoning_tokens":10},"cost":0.001}}),
+            "completion_tokens_details":{"reasoning_tokens":10}}}),
         );
         usage.record(
             Api::Responses,
             &json!({"usage":{
             "input_tokens":200,"output_tokens":40,
             "input_tokens_details":{"cached_tokens":100},
-            "output_tokens_details":{"reasoning_tokens":20},"cost":0.002}}),
+            "output_tokens_details":{"reasoning_tokens":20}}}),
         );
         assert_eq!(usage.requests, 2);
         assert_eq!(usage.input, Some(320));
@@ -957,7 +971,6 @@ mod http_tests {
         assert_eq!(usage.total, Some(390));
         assert_eq!(usage.cached, Some(180));
         assert_eq!(usage.reasoning, Some(30));
-        assert!((usage.cost.unwrap() - 0.003).abs() < 1e-12);
     }
 
     #[test]
@@ -966,20 +979,18 @@ mod http_tests {
         usage.record(Api::Responses, &json!({}));
         usage.record(
             Api::Responses,
-            &json!({"usage":{"input_tokens":5,"output_tokens":8,"cost":0.01}}),
+            &json!({"usage":{"input_tokens":5,"output_tokens":8}}),
         );
         assert_eq!(usage.requests, 2);
         assert_eq!(usage.input, None);
         assert_eq!(usage.total, None);
-        assert_eq!(usage.cost, None);
         let mut usage = Usage::default();
         usage.record(
             Api::Responses,
-            &json!({"usage":{"input_tokens":-1,"output_tokens":"8","cost":-0.1}}),
+            &json!({"usage":{"input_tokens":-1,"output_tokens":"8"}}),
         );
         assert_eq!(usage.input, None);
         assert_eq!(usage.output, None);
-        assert_eq!(usage.cost, None);
         let mut usage = Usage::default();
         usage.record(
             Api::Responses,
@@ -991,6 +1002,41 @@ mod http_tests {
             &json!({"usage":{"input_tokens":1,"output_tokens":1}}),
         );
         assert_eq!(usage.input, None);
+    }
+
+    #[test]
+    fn merge_accumulates_turns_and_propagates_unknown_fields() {
+        let first = Usage {
+            requests: 2,
+            input: Some(120),
+            output: Some(30),
+            cached: Some(80),
+            reasoning: Some(10),
+            total: Some(150),
+        };
+        let second = Usage {
+            requests: 1,
+            input: Some(200),
+            output: Some(40),
+            cached: None,
+            reasoning: Some(20),
+            total: Some(240),
+        };
+        let mut total = Usage::default();
+        total.merge(&Usage::default());
+        assert_eq!(total.requests, 0);
+        assert_eq!(total.input, None);
+        total.merge(&first);
+        assert_eq!(total.requests, 2);
+        assert_eq!(total.input, Some(120));
+        assert_eq!(total.total, Some(150));
+        total.merge(&second);
+        assert_eq!(total.requests, 3);
+        assert_eq!(total.input, Some(320));
+        assert_eq!(total.output, Some(70));
+        assert_eq!(total.cached, None);
+        assert_eq!(total.reasoning, Some(30));
+        assert_eq!(total.total, Some(390));
     }
 
     #[test]
