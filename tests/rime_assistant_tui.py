@@ -42,7 +42,8 @@ def main():
             metadata = next(i for i, row in enumerate(rows) if "Provider:" in row and "Model:" in row)
             assert "FIRST-EDITOR-ROW" in rows[metadata - 2]
             assert "SECOND-EDITOR-ROW" in rows[metadata - 1]
-            assert "Total tokens" in rows[metadata + 1]
+            assert not rows[metadata + 1].strip(), "leave bottom padding below composer metadata"
+            assert "Total tokens" in rows[metadata + 2]
             tui.send(b"\x1b\r")
             tui.send("THIRD-EDITOR-ROW")
             tui.wait("THIRD-EDITOR-ROW")
