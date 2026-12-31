@@ -75,8 +75,8 @@ def main(api="chat-completions"):
                 tui.send(b"\x15")
                 release_reply.set()
                 tui.wait("First conversational reply")
-                tui.wait("Last tokens ↑120 ↓30")
-                tui.wait("cost 0.001200 (API)")
+                tui.wait("Total tokens ↑120 ↓30 · total 150 · cache 80 · reasoning 10 · last ↑120 ↓30")
+                assert b"0.001200" not in tui.data
                 tui.wait("Provider: 127.0.0.1 · Model: chat-model")
                 tui.send("What about shared settings?\r")
                 tui.wait("Second reply remembers context")

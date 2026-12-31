@@ -5,6 +5,8 @@ use ratatui::{
 };
 use unicode_segmentation::UnicodeSegmentation;
 
+mod markdown;
+
 pub fn message_style(user: bool) -> Style {
     if user {
         Style::default()
@@ -150,16 +152,25 @@ fn highlighted(text: &str, language: &str) -> Vec<Span<'static>> {
 
 fn wrapped(spans: Vec<Span<'static>>, width: u16, style: Style) -> Vec<Line<'static>> {
     let indent = width.saturating_sub(1).min(2);
-    let inner = usize::from(width.saturating_sub(indent).max(1));
+    wrap_content(spans, usize::from(width - indent))
+        .into_iter()
+        .map(|mut line| {
+            line.spans
+                .insert(0, Span::raw(" ".repeat(usize::from(indent))));
+            padded(line, width, style)
+        })
+        .collect()
+}
+
+fn wrap_content(spans: Vec<Span<'static>>, inner: usize) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
-    let mut line = Line::from(Span::raw(" ".repeat(usize::from(indent))));
+    let mut line = Line::default();
     let mut column = 0;
     for span in spans {
         for glyph in span.content.graphemes(true) {
             let cells = Line::raw(glyph).width();
             if column > 0 && column + cells > inner {
-                lines.push(padded(line, width, style));
-                line = Line::from(Span::raw(" ".repeat(usize::from(indent))));
+                lines.push(std::mem::take(&mut line));
                 column = 0;
             }
             if cells <= inner {
@@ -172,12 +183,15 @@ fn wrapped(spans: Vec<Span<'static>>, width: u16, style: Style) -> Vec<Line<'sta
             }
         }
     }
-    lines.push(padded(line, width, style));
+    lines.push(line);
     lines
 }
 
 pub fn message_lines(body: &str, width: u16, user: bool) -> Vec<Line<'static>> {
     let body = printable(body).replace('\t', "    ");
+    if !user {
+        return markdown::render(&body, width);
+    }
     let mut language: Option<String> = None;
     let mut fence = "";
     let mut diff = false;

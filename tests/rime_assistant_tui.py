@@ -42,7 +42,7 @@ def main():
             metadata = next(i for i, row in enumerate(rows) if "Provider:" in row and "Model:" in row)
             assert "FIRST-EDITOR-ROW" in rows[metadata - 2]
             assert "SECOND-EDITOR-ROW" in rows[metadata - 1]
-            assert "Tokens" in rows[metadata + 1]
+            assert "Total tokens" in rows[metadata + 1]
             tui.send(b"\x1b\r")
             tui.send("THIRD-EDITOR-ROW")
             tui.wait("THIRD-EDITOR-ROW")
@@ -91,6 +91,19 @@ def main():
             tui.send("/quit\r")
             tui.finish()
         assert json.loads((ws / "proposal.json").read_text()) == proposal
+        markdown = [
+            {"role": "user", "content": "**literal**"},
+            {"role": "assistant", "content": "## 结果\n\n- **通过** `page_size`\n\n|键|值|\n|---|---|\n|大小|8|"},
+        ]
+        (ws / "conversation.json").write_text(json.dumps(markdown))
+        with Tui(BIN, ["--workspace", str(ws)], ROOT, env) as tui:
+            tui.wait("Message · Enter send")
+            screen = "\n".join(screen_rows(tui.data))
+            assert "**literal**" in screen and "## 结果" not in screen
+            assert "• 通过 page_size" in screen and "│大小│" in screen
+            tui.send("/quit\r")
+            tui.finish()
+        assert json.loads((ws / "conversation.json").read_text()) == markdown
         messages = [
             {"role": "assistant", "content": "\n".join([f"FIRST-{n}" for n in range(13)] + ["FIRST-TAIL"])},
             {"role": "assistant", "content": "\n".join([f"SECOND-{n}" for n in range(14)] + ["SECOND-TAIL"])},
@@ -169,7 +182,8 @@ def main():
             tui.send("/clear\r")
             tui.wait("Clear conversation, input history")
             tui.click("[ Confirm ]")
-            tui.wait("History and test cache cleared")
+            cleared_notice = "History, token totals and test cache cleared"
+            tui.wait(cleared_notice)
             assert not (ws / "runs").exists()
             assert not (ws / "checkpoints").exists()
             assert b"RECENT-INPUT" not in normalized(tui.data)
@@ -182,12 +196,12 @@ def main():
             tui.send(b"\x15/quit\r")
             tui.finish()
         cleared = json.loads((ws / "conversation.json").read_text())
-        assert len(cleared) == 1 and cleared[0]["content"].startswith("History and test cache cleared")
+        assert len(cleared) == 1 and cleared[0]["content"].startswith(cleared_notice)
         assert json.loads((ws / "proposal.json").read_text()) == proposal
         for name in ["reports/latest.json", "suite.json", "writeback.json", "work/user/keep.yaml"]:
             assert (ws / name).read_text() == "keep"
         with Tui(BIN, ["--workspace", str(ws)], ROOT, env) as tui:
-            tui.wait("History and test cache cleared")
+            tui.wait(cleared_notice)
             tui.send("/rewind\r")
             tui.wait("No rewind checkpoint is available")
             tui.send("/baseline\r")

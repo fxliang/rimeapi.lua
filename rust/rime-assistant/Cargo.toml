@@ -24,6 +24,7 @@ tempfile = "3"
 portable-pty = { version = "0.9.0", path = "vendor/portable-pty" }
 vt100 = "0.15"
 vte = "0.11"
+pulldown-cmark = { version = "0.13", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
