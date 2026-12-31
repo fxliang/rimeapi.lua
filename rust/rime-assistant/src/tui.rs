@@ -207,7 +207,7 @@ fn delete_input(input: &mut String, cursor: &mut usize, backwards: bool) {
 fn composer_style() -> Style {
     Style::default()
         .fg(Color::Rgb(235, 239, 245))
-        .bg(Color::Rgb(46, 52, 66))
+        .bg(Color::Rgb(30, 30, 30))
 }
 
 fn status_style() -> Style {
@@ -628,7 +628,7 @@ pub fn run(
             };
             if let Some(message) = ended {
                 let result = console.take().unwrap().finish();
-                chat.push("assistant", message);
+                chat.push_output(message);
                 if let Err(e) = result {
                     chat.push("assistant", format!("Console cleanup: {e:#}"));
                 }
@@ -649,6 +649,7 @@ pub fn run(
             busy = false;
             // Do not accept a late reply/proposal permission after Esc. Keep busy
             // until the worker exits so an old completion cannot clear a new job.
+            let llm = active_request.is_some();
             let result = finish_llm(result, &mut active_request);
             match result {
                 Ok(Completed::Console(active)) => {
@@ -664,13 +665,13 @@ pub fn run(
                     }
                 }
                 Ok(Completed::Applied(text)) => {
-                    chat.push("assistant", text);
+                    chat.push_output(text);
                     pending = Some(Pending::Test(false));
                 }
                 Ok(Completed::Tested { text, preview }) => {
-                    chat.push("assistant", text);
+                    chat.push_output(text);
                     if let Some(preview) = preview {
-                        chat.push("assistant", preview.text.clone());
+                        chat.push_output(preview.text.clone());
                         pending = Some(Pending::ApplyLive(preview));
                     }
                 }
@@ -703,11 +704,16 @@ pub fn run(
                     total_usage = ai::Usage::default();
                     save_enabled = true;
                 }
-                Ok(Completed::Output(text)) => chat.push("assistant", text),
-                Err(e) => chat.push(
-                    "assistant",
-                    crate::ui_format!("Error: {e:#}", "错误：{e:#}", "錯誤：{e:#}"),
-                ),
+                Ok(Completed::Output(text)) if llm => chat.push("assistant", text),
+                Ok(Completed::Output(text)) => chat.push_output(text),
+                Err(e) => {
+                    let text = crate::ui_format!("Error: {e:#}", "错误：{e:#}", "錯誤：{e:#}");
+                    if llm {
+                        chat.push("assistant", text);
+                    } else {
+                        chat.push_output(text);
+                    }
+                }
             }
             scroll_back = 0;
             if save_enabled {
@@ -774,15 +780,24 @@ pub fn run(
                 let mut rendered = Vec::new();
                 for (index, (user, body)) in chat.lines().into_iter().enumerate() {
                     let marker = if user { t("You") } else { t("Assistant") };
-                    let background = crate::render::message_style(user);
+                    let output = !user && chat.messages[index].command_output;
+                    let background = if output {
+                        crate::render::output_style()
+                    } else {
+                        crate::render::message_style(user)
+                    };
                     let style = background
                         .fg(crate::render::role_color(user))
                         .add_modifier(Modifier::BOLD);
                     let inner_width = if user { width.saturating_sub(2) } else { width };
-                    let all = crate::render::message_lines(&body, inner_width, user)
-                        .into_iter()
-                        .map(|line| crate::render::role_bar(line, width, user))
-                        .collect::<Vec<_>>();
+                    let all = if output {
+                        crate::render::output_lines(&body, inner_width)
+                    } else {
+                        crate::render::message_lines(&body, inner_width, user)
+                    }
+                    .into_iter()
+                    .map(|line| crate::render::role_bar(line, width, user))
+                    .collect::<Vec<_>>();
                     let long = all.len() > 12;
                     let key = (index, body);
                     let folded = long && !expanded_messages.contains(&key);
@@ -1611,7 +1626,7 @@ pub fn run(
                                 }
                                  "/apply-live" => match ws.preview_apply_to_user() {
                                      Ok(preview) => {
-                                          chat.push("assistant", preview.text.clone());
+                                          chat.push_output(preview.text.clone());
                                           pending = Some(Pending::ApplyLive(preview));
                                      }
                                       Err(e) => chat.push("assistant", crate::ui_format!("Write-back NOT performed; live user files unchanged: {e:#}", "未执行写回，真实用户文件未改动：{e:#}", "未執行寫回，實際使用者檔案未改動：{e:#}")),
@@ -1619,7 +1634,7 @@ pub fn run(
                                  "/review" | "/apply" => {
                                      let apply = command.trim() == "/apply";
                                      let (text, ready) = review_proposal(&ws, apply);
-                                     chat.push("assistant", text);
+                                      chat.push_output(text);
                                      if apply && ready {
                                          pending = Some(Pending::Apply);
                                      }
@@ -2040,7 +2055,7 @@ mod tests {
         use ratatui::{backend::TestBackend, Terminal};
         assert_ne!(composer_style().bg, crate::render::message_style(false).bg);
         assert_ne!(composer_style().bg, crate::render::message_style(true).bg);
-        assert_eq!(composer_style().bg, Some(Color::Rgb(46, 52, 66)));
+        assert_eq!(composer_style().bg, Some(Color::Rgb(30, 30, 30)));
         let mut terminal = Terminal::new(TestBackend::new(80, 5)).unwrap();
         for input in [
             "",
@@ -2154,16 +2169,19 @@ mod tests {
                 role: "user".into(),
                 content: "第一条\n多行".into(),
                 checkpoint: None,
+                command_output: false,
             },
             ai::Message {
                 role: "assistant".into(),
                 content: "not an input".into(),
                 checkpoint: None,
+                command_output: false,
             },
             ai::Message {
                 role: "user".into(),
                 content: "第二条".into(),
                 checkpoint: None,
+                command_output: false,
             },
         ];
         let mut input = String::new();

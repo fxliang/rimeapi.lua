@@ -31,6 +31,14 @@ impl Conversation {
     }
 
     pub fn push(&mut self, role: &str, text: String) {
+        self.append(role, text, false);
+    }
+
+    pub fn push_output(&mut self, text: String) {
+        self.append("assistant", text, true);
+    }
+
+    fn append(&mut self, role: &str, text: String, command_output: bool) {
         let mut content: String = text.chars().take(64 * 1024).collect();
         if content.len() < text.len() {
             content.push_str("\n[Long output shortened; inspect the saved proposal/report for complete details.]");
@@ -39,6 +47,7 @@ impl Conversation {
             role: role.into(),
             content,
             checkpoint: None,
+            command_output,
         });
         while self.messages.len() > 64
             || self.messages.iter().map(|m| m.content.len()).sum::<usize>() > 256 * 1024

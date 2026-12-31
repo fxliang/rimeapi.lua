@@ -13,9 +13,7 @@ pub fn message_style(user: bool) -> Style {
             .fg(Color::Rgb(245, 229, 208))
             .bg(Color::Rgb(46, 34, 25))
     } else {
-        Style::default()
-            .fg(Color::Rgb(217, 233, 244))
-            .bg(Color::Rgb(22, 33, 43))
+        Style::default().fg(Color::Rgb(217, 233, 244))
     }
 }
 
@@ -187,11 +185,32 @@ fn wrap_content(spans: Vec<Span<'static>>, inner: usize) -> Vec<Line<'static>> {
     lines
 }
 
+pub fn output_style() -> Style {
+    message_style(false).bg(Color::Rgb(38, 38, 38))
+}
+
+pub fn output_lines(body: &str, width: u16) -> Vec<Line<'static>> {
+    let style = output_style();
+    let mut lines = plain_lines(&printable(body).replace('\t', "    "), width, style);
+    // Keep syntax colors, including diff additions/deletions, on one background.
+    for line in &mut lines {
+        line.style = style;
+        for span in &mut line.spans {
+            span.style.bg = None;
+        }
+    }
+    lines
+}
+
 pub fn message_lines(body: &str, width: u16, user: bool) -> Vec<Line<'static>> {
     let body = printable(body).replace('\t', "    ");
     if !user {
         return markdown::render(&body, width);
     }
+    plain_lines(&body, width, message_style(user))
+}
+
+fn plain_lines(body: &str, width: u16, style: Style) -> Vec<Line<'static>> {
     let mut language: Option<String> = None;
     let mut fence = "";
     let mut diff = false;
@@ -234,11 +253,7 @@ pub fn message_lines(body: &str, width: u16, user: bool) -> Vec<Line<'static>> {
         } else if diff {
             rows.extend(wrapped(highlighted(text, "diff"), width, code_style()));
         } else {
-            rows.extend(wrapped(
-                vec![Span::raw(text.to_string())],
-                width,
-                message_style(user),
-            ));
+            rows.extend(wrapped(vec![Span::raw(text.to_string())], width, style));
         }
     }
     rows
@@ -249,8 +264,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn output_has_a_uniform_background_with_diff_colors() {
+        let rows = output_lines("**log**\n\n@@ -1 +1 @@\n-old\n+新内容换行", 10);
+        assert!(rows[0].to_string().contains("**log**"));
+        assert!(rows.len() > 5);
+        for row in &rows {
+            assert_eq!(row.width(), 10);
+            assert_eq!(row.style.bg, Some(Color::Rgb(38, 38, 38)));
+            assert!(row.spans.iter().all(|s| s.style.bg.is_none()));
+        }
+        assert!(rows
+            .last()
+            .unwrap()
+            .spans
+            .iter()
+            .any(|s| s.style.fg == Some(Color::Green)));
+    }
+
+    #[test]
     fn roles_use_warm_and_cool_palettes_with_readable_code() {
-        assert_ne!(message_style(true).bg, message_style(false).bg);
+        assert_eq!(message_style(false).bg, None);
+        assert!(message_style(true).bg.is_some());
         assert_eq!(role_color(true), Color::Rgb(245, 177, 79));
         assert_eq!(role_color(false), Color::Rgb(92, 194, 235));
         assert_ne!(code_style().bg, message_style(false).bg);

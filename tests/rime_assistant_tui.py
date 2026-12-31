@@ -73,6 +73,8 @@ def main():
         assert [m["content"] for m in saved if m["role"] == "user"] == ["/test", "/diff", "/review"]
         review_index = next(i for i, m in enumerate(saved) if m["content"] == "/review")
         assert saved[review_index + 1]["content"].startswith("No saved proposal to review")
+        assert saved[review_index + 1]["command_output"] is True
+        assert all("command_output" not in m for m in saved if m["role"] == "user")
         proposal = {"revision": "outdated", "summary": "Old proposal", "edits": [],
                     "suite": {"schema_id": "test", "cases": []}}
         (ws / "proposal.json").write_text(json.dumps(proposal))
