@@ -334,14 +334,17 @@ fn draw_composer(
     show_cursor: bool,
 ) {
     frame.render_widget(Block::default().style(composer_style()), area);
-    // Keep a full background-colored row above the editor text so input does
-    // not sit flush against the transcript area.
+    // Keep full background-colored rows above and below the composer content
+    // so input and metadata do not sit flush against adjacent panels.
     let top_padding = u16::from(area.height >= 4);
+    let bottom_padding = u16::from(area.height >= 5);
     let editor_area = Rect::new(
         area.x + u16::from(area.width > 0),
         area.y + top_padding,
         area.width.saturating_sub(2),
-        area.height.saturating_sub(1 + top_padding).min(2),
+        area.height
+            .saturating_sub(1 + top_padding + bottom_padding)
+            .min(2),
     );
     let lines = composer_lines(&printable(input), editor_area.width);
     let (cursor_row, cursor_column) = cursor_position(input, cursor, editor_area.width);
@@ -382,7 +385,12 @@ fn draw_composer(
         let metadata = format!("{}: {provider} · {}: {model}", t("Provider"), t("Model"));
         frame.render_widget(
             Paragraph::new(metadata).style(composer_style().fg(Color::Rgb(177, 194, 216))),
-            Rect::new(editor_area.x, area.bottom() - 1, editor_area.width, 1),
+            Rect::new(
+                editor_area.x,
+                area.bottom() - 1 - bottom_padding,
+                editor_area.width,
+                1,
+            ),
         );
     }
 }
@@ -750,7 +758,7 @@ pub fn run(
             let areas = Layout::vertical([
                 Constraint::Length(2),
                 Constraint::Min(3),
-                Constraint::Length(4),
+                Constraint::Length(5),
                 Constraint::Length(1),
             ])
             .split(frame.area());
@@ -988,7 +996,12 @@ pub fn run(
                 frame.render_widget(
                     Paragraph::new(t("Paste mode · Enter newline · Ctrl+S send · Ctrl+P exit"))
                         .style(composer_style()),
-                    Rect::new(areas[2].x, areas[2].bottom() - 1, areas[2].width, 1),
+                    Rect::new(
+                        areas[2].x,
+                        areas[2].bottom() - 1 - u16::from(areas[2].height >= 5),
+                        areas[2].width,
+                        1,
+                    ),
                 );
             }
             frame.render_widget(
@@ -2056,7 +2069,7 @@ mod tests {
         assert_ne!(composer_style().bg, crate::render::message_style(false).bg);
         assert_ne!(composer_style().bg, crate::render::message_style(true).bg);
         assert_eq!(composer_style().bg, Some(Color::Rgb(30, 30, 30)));
-        let mut terminal = Terminal::new(TestBackend::new(80, 5)).unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(80, 6)).unwrap();
         for input in [
             "",
             "short",
@@ -2067,7 +2080,7 @@ mod tests {
                 .draw(|frame| {
                     draw_composer(
                         frame,
-                        Rect::new(0, 0, 80, 4),
+                        Rect::new(0, 0, 80, 5),
                         input,
                         input.len(),
                         "Example",
@@ -2077,7 +2090,7 @@ mod tests {
                     frame.render_widget(
                         Paragraph::new(usage_status(None, &ai::Usage::default(), 80))
                             .style(status_style()),
-                        Rect::new(0, 4, 80, 1),
+                        Rect::new(0, 5, 80, 1),
                     );
                 })
                 .unwrap();
@@ -2085,14 +2098,15 @@ mod tests {
             let row = |y| (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>();
             assert!(row(0).trim().is_empty());
             assert!(row(3).contains("Provider: Example · Model: model-id"));
-            assert!(row(4).starts_with("Total tokens ↑— ↓—"));
-            for y in 0..4 {
+            assert!(row(4).trim().is_empty());
+            assert!(row(5).starts_with("Total tokens ↑— ↓—"));
+            for y in 0..5 {
                 for x in 0..80 {
                     assert_eq!(buffer[(x, y)].bg, composer_style().bg.unwrap());
                 }
             }
             for x in 0..80 {
-                assert_eq!(buffer[(x, 4)].bg, Color::Reset);
+                assert_eq!(buffer[(x, 5)].bg, Color::Reset);
             }
             if input.starts_with("hidden") {
                 assert!(row(1).contains("visible"));
@@ -2101,7 +2115,7 @@ mod tests {
                 assert!(!row(1).contains("hidden"));
             }
         }
-        for (width, height) in [(1, 1), (2, 2), (3, 3), (20, 3)] {
+        for (width, height) in [(1, 1), (2, 2), (3, 3), (20, 3), (20, 4), (20, 5)] {
             let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
             terminal
                 .draw(|frame| {
